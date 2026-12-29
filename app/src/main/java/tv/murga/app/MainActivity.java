@@ -6,6 +6,11 @@ import android.content.Intent;
 import android.media.AudioManager;
 import android.net.Uri;
 import android.graphics.Color;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.LinearGradient;
+import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -234,11 +239,13 @@ public class MainActivity extends Activity {
 
     private List<Channel> prepareSectionItems(String section, List<Channel> items) {
         if (!"kids".equals(section)) return new ArrayList<>(items);
-        ArrayList<Channel> merged = new ArrayList<>(items);
+        ArrayList<Channel> merged = new ArrayList<>();
         java.util.HashSet<String> urls = new java.util.HashSet<>();
-        for (Channel channel : merged) urls.add(channel.url);
         for (Channel official : KidsCatalog.build()) {
             if (urls.add(official.url)) merged.add(official);
+        }
+        for (Channel stream : items) {
+            if (urls.add(stream.url)) merged.add(stream);
         }
         return merged;
     }
@@ -467,12 +474,9 @@ public class MainActivity extends Activity {
             String detail;
             if ("kids_external".equals(c.kind)) {
                 detail = c.group + " · acceso oficial";
-                h.logo.setImageDrawable(null);
-                int color = c.group.contains("PRIMERAS") ? 0xFF8B78C8 :
-                        c.group.contains("JUEGOS") ? 0xFFE58B6D :
-                        c.group.contains("EXPLORAR") ? 0xFF5B9DA5 :
-                        c.group.contains("MÚSICA") ? 0xFFDD9AB8 : 0xFF6D9D82;
-                h.logo.setBackground(round(color, 16));
+                h.logo.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+                h.logo.setBackground(null);
+                h.logo.setImageBitmap(createKidsTile(c));
                 h.logo.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(112)));
             } else {
                 if ("series".equals(SECTIONS[selectedSection])) detail = countEpisodes(c) + " episodios";
@@ -568,6 +572,31 @@ public class MainActivity extends Activity {
         return Math.max(1, count);
     }
 
+
+
+    private Bitmap createKidsTile(Channel channel) {
+        int first = 0xFF7157C8;
+        int second = 0xFF242044;
+        String emoji = "🌈";
+        String name = channel.name == null ? "" : channel.name.toLowerCase(Locale.ROOT);
+        if (name.contains("isa")) { first = 0xFFE48DB3; second = 0xFF704D96; emoji = "🧸"; }
+        else if (name.contains("roma")) { first = 0xFF4B9BD3; second = 0xFF274879; emoji = "🚗"; }
+        else if (name.contains("blippi")) { first = 0xFFED9C48; second = 0xFF245C99; emoji = "🧭"; }
+        else if (name.contains("plim")) { first = 0xFFDD76B0; second = 0xFF6956B7; emoji = "🌈"; }
+
+        Bitmap bitmap = Bitmap.createBitmap(560, 220, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bitmap);
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setShader(new LinearGradient(0, 0, 560, 220, first, second, Shader.TileMode.CLAMP));
+        canvas.drawRoundRect(0, 0, 560, 220, 34, 34, paint);
+        paint.setShader(null);
+        paint.setColor(Color.WHITE);
+        paint.setTextAlign(Paint.Align.CENTER);
+        paint.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        paint.setTextSize(124);
+        canvas.drawText(emoji, 280, 155, paint);
+        return bitmap;
+    }
 
     private void openKidsItem(Channel c) {
         new AlertDialog.Builder(this)
