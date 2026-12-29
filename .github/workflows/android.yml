@@ -71,12 +71,27 @@ jobs:
           echo "$BADGING" | grep -F "sdkVersion:'23'"
           echo "$BADGING" | grep -F "targetSdkVersion:'28'"
           echo "$BADGING" | grep -F "launchable-activity:" | grep -F "tv.murga.app.MainActivity"
+      - name: Publish APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MURGA-TV-Android-v1.0.2
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish JUnit reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: MURGA-TV-JUnit-v1.0.2
+          path: app/build/test-results/testDebugUnitTest/TEST-*.xml
+          if-no-files-found: error
+          retention-days: 30
       - name: Android 9 emulator smoke test
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 28
           target: default
           arch: x86_64
+          emulator-boot-timeout: 600
           disable-animations: true
           script: |
             adb install app/build/outputs/apk/debug/app-debug.apk
@@ -86,18 +101,3 @@ jobs:
               adb logcat -d -s AndroidRuntime:E
               exit 1
             fi
-      - name: Publish APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: MURGA-TV-Android-v1.0.2
-          path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 30
-      - name: Publish JUnit reports
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: MURGA-TV-JUnit-v1.0.2
-          path: app/build/test-results/testDebugUnitTest/TEST-*.xml
-          if-no-files-found: error
-          retention-days: 30
