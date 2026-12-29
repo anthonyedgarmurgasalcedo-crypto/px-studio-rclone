@@ -76,6 +76,7 @@ public class MainActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        adProtectionEnabled = AdBlocker.isEnabled(this);
         repository = new CatalogRepository(this);
         archiveMetadata = new ArchiveMetadataRepository(this);
         thumbnailLoader = new ThumbnailLoader();
