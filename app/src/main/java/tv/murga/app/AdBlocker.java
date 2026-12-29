@@ -36,7 +36,7 @@ public final class AdBlocker {
     private static final int MAX_HOSTS = 100000;
 
     private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor();
-    private static final AtomicBoolean INITIALIZED = new AtomicBoolean(false);
+    private static final AtomicBoolean INITIALIZATION_QUEUED = new AtomicBoolean(false);
     private static volatile Set<String> blockedHosts = immutableBuiltIns();
 
     private AdBlocker() {}
@@ -71,19 +71,23 @@ public final class AdBlocker {
 
     /** Loads the last downloaded domain rules and refreshes them without blocking the UI. */
     public static void initialize(Context context) {
-        if (!INITIALIZED.compareAndSet(false, true)) return;
+        if (!INITIALIZATION_QUEUED.compareAndSet(false, true)) return;
         final Context app = context.getApplicationContext();
         EXECUTOR.execute(() -> {
-            SharedPreferences prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-            String cached = prefs.getString(KEY_RULES, "");
-            Set<String> cachedHosts = parseCachedHosts(cached);
-            if (!cachedHosts.isEmpty()) {
-                blockedHosts = mergeWithBuiltIns(cachedHosts);
-            }
+            try {
+                SharedPreferences prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+                String cached = prefs.getString(KEY_RULES, "");
+                Set<String> cachedHosts = parseCachedHosts(cached);
+                if (!cachedHosts.isEmpty()) {
+                    blockedHosts = mergeWithBuiltIns(cachedHosts);
+                }
 
-            long updated = prefs.getLong(KEY_UPDATED, 0L);
-            if (System.currentTimeMillis() - updated >= REFRESH_TTL_MS || cachedHosts.isEmpty()) {
-                downloadAndStore(prefs);
+                long updated = prefs.getLong(KEY_UPDATED, 0L);
+                if (System.currentTimeMillis() - updated >= REFRESH_TTL_MS || cachedHosts.isEmpty()) {
+                    downloadAndStore(prefs);
+                }
+            } finally {
+                INITIALIZATION_QUEUED.set(false);
             }
         });
     }
@@ -128,7 +132,8 @@ public final class AdBlocker {
             int end = rule.indexOf('^');
             if (end <= 0) continue;
             String options = rule.substring(end + 1);
-            if (!options.isEmpty() && !options.startsWith("$")) continue;
+            // Ignore request-type/party/path constraints rather than broadening their meaning.
+            if (!options.isEmpty() && !"$important".equals(options)) continue;
             String host = rule.substring(0, end).toLowerCase(Locale.ROOT);
             if (isValidHostRule(host)) result.add(host);
         }
