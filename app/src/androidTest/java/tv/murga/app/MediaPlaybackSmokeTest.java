@@ -5,6 +5,7 @@ import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.exoplayer.ExoPlayer;
+import java.util.Collections;
 import androidx.media3.exoplayer.analytics.AnalyticsListener;
 import androidx.media3.ui.PlayerView;
 import androidx.test.core.app.ActivityScenario;
@@ -23,8 +24,12 @@ import static org.junit.Assert.assertTrue;
 /** End-to-end Media3 smoke tests on Android 9 emulator using public test media. */
 @RunWith(AndroidJUnit4.class)
 public class MediaPlaybackSmokeTest {
-    @Test public void playsPublicHlsVideoAndRendersAFrame() throws Exception {
-        assertPlayback("https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8", "HLS");
+    @Test public void playsPublicLiveHlsChannelAndRendersAFrame() throws Exception {
+        assertPlayback("https://demo.unified-streaming.com/k8s/live/stable/live.isml/.m3u8", "HLS en vivo");
+    }
+
+    @Test public void playsPublicDashVideoAndRendersAFrame() throws Exception {
+        assertPlayback("https://storage.googleapis.com/wvmedia/clear/h264/tears/tears.mpd", "DASH");
     }
 
     @Test public void playsProgressiveMp4AndRendersAFrame() throws Exception {
@@ -41,7 +46,7 @@ public class MediaPlaybackSmokeTest {
                 PlayerView view = new PlayerView(activity);
                 view.setUseController(false);
                 activity.setContentView(view);
-                ExoPlayer player = new ExoPlayer.Builder(activity).build();
+                ExoPlayer player = MediaPlayerFactory.create(activity, Collections.emptyMap());
                 playerRef.set(player);
                 view.setPlayer(player);
                 player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon()
