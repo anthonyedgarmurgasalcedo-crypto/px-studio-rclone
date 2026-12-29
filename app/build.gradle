@@ -10,7 +10,7 @@ android {
         targetSdk 28
         versionCode 5
         versionName "1.0.4"
-        testInstrumentationRunner "android.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
     compileOptions {
