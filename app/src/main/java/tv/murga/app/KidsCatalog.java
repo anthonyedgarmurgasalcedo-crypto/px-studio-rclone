@@ -23,7 +23,7 @@ public final class KidsCatalog {
                 "Contenido en español para los primeros años, con canciones, juego y lenguaje. Su web oficial describe videos gratuitos de 30–60 minutos y enlaza a su canal de videos; la reproducción de YouTube puede incluir anuncios.",
                 "https://www.aprendepeque.com/",
                 "https://www.aprendepeque.com/"));
-        items.add(item("🚗 Kids Roma Show · Papá Roma", "JUEGOS EN FAMILIA",
+        items.add(item("🚗 Daddy Roma · Kids Roma Show", "JUEGOS EN FAMILIA",
                 "Canal oficial verificado Kids Roma Show: historias, juegos, números y hábitos con Roma, Diana y su familia. Se abre en YouTube; los anuncios dependen de esa plataforma.",
                 "https://www.youtube.com/@KidsRomaShow",
                 "https://www.youtube.com/@KidsRomaShow"));
