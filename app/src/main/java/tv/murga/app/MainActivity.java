@@ -318,18 +318,7 @@ public class MainActivity extends Activity {
         playerView.setControllerAutoShow(true);
         playerView.setBackgroundColor(Color.BLACK);
         setContentView(playerView);
-        java.util.HashMap<String, String> requestHeaders = new java.util.HashMap<>();
-        requestHeaders.put("User-Agent", "MURGA-TV/1.0.4 (Android TV)");
-        requestHeaders.putAll(c.headers);
-        DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
-                .setUserAgent(requestHeaders.get("User-Agent"))
-                .setDefaultRequestProperties(requestHeaders)
-                .setAllowCrossProtocolRedirects(true)
-                .setConnectTimeoutMs(15000)
-                .setReadTimeoutMs(25000);
-        player = new ExoPlayer.Builder(this).setMediaSourceFactory(
-                new androidx.media3.exoplayer.source.DefaultMediaSourceFactory(this)
-                        .setDataSourceFactory(http)).build();
+        player = MediaPlayerFactory.create(this, c.headers);
         playerView.setPlayer(player);
         player.addListener(new Player.Listener() {
             @Override public void onPlayerError(PlaybackException error) {
