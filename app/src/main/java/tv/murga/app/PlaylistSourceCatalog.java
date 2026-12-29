@@ -81,7 +81,6 @@ final class PlaylistSourceCatalog {
                 add(result, IPTV_ORG_ES + "categories/kids.m3u", "IPTV-org · Infantil en español", "live");
                 add(result, IPTV_ORG_ES + "categories/family.m3u", "IPTV-org · Familiar en español", "live");
                 add(result, IPTV_ORG_ES + "categories/education.m3u", "IPTV-org · Educación en español", "live");
-                add(result, IPTV_ORG_ES + "categories/animation.m3u", "IPTV-org · Animación en español", "live");
                 break;
             default:
                 break;
