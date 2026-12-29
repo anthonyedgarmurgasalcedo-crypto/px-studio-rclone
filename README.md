@@ -1,6 +1,6 @@
 # MURGA TV — Android TV
 
-Aplicación Android nativa para televisores Android TV, preparada para Android 9 / API 28 (incluida la Sony Bravia XBR-55X805G). Versión **1.1.0**.
+Aplicación Android nativa para televisores Android TV, preparada para Android 9 / API 28 (incluida la Sony Bravia XBR-55X805G). Versión **1.2.0**.
 
 ## Secciones y catálogo ampliado
 
