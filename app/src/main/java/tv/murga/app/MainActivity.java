@@ -73,7 +73,7 @@ public class MainActivity extends Activity {
         buildUi();
         phoneRemote = new PhoneRemoteServer(new PhoneRemoteServer.Listener() {
             @Override public JSONObject state() { return remoteState(); }
-            @Override public JSONArray channels() { return remoteChannels(); }
+            @Override public JSONObject channels(String query, int offset) { return remoteChannels(query, offset); }
             @Override public void command(JSONObject command) { main.post(() -> handleRemoteCommand(command)); }
         });
         phoneRemote.start();
@@ -581,31 +581,44 @@ public class MainActivity extends Activity {
         return value;
     }
 
-    private JSONArray remoteChannels() {
-        if (Looper.myLooper() == Looper.getMainLooper()) return makeRemoteChannels();
-        final JSONArray[] value = new JSONArray[1];
+    private JSONObject remoteChannels(String query, int offset) {
+        if (Looper.myLooper() == Looper.getMainLooper()) return makeRemoteChannels(query, offset);
+        final JSONObject[] value = new JSONObject[1];
         CountDownLatch latch = new CountDownLatch(1);
-        main.post(() -> { value[0] = makeRemoteChannels(); latch.countDown(); });
+        main.post(() -> { value[0] = makeRemoteChannels(query, offset); latch.countDown(); });
         try { latch.await(3, TimeUnit.SECONDS); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
-        return value[0] == null ? new JSONArray() : value[0];
+        return value[0] == null ? new JSONObject() : value[0];
     }
 
-    private JSONArray makeRemoteChannels() {
-        JSONArray result = new JSONArray();
+    private JSONObject makeRemoteChannels(String query, int offset) {
+        JSONArray rows = new JSONArray();
         List<Channel> visible = visibleRemoteItems();
-        for (int i = 0; i < visible.size(); i++) {
-            Channel c = visible.get(i);
+        String needle = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
+        ArrayList<Channel> filtered = new ArrayList<>();
+        for (Channel c : visible) {
+            String name = c.name == null ? "" : c.name.toLowerCase(Locale.ROOT);
+            String group = c.group == null ? "" : c.group.toLowerCase(Locale.ROOT);
+            if (needle.isEmpty() || name.contains(needle) || group.contains(needle)) filtered.add(c);
+        }
+        int safeOffset = Math.max(0, Math.min(offset, filtered.size()));
+        int end = Math.min(filtered.size(), safeOffset + 60);
+        for (int i = safeOffset; i < end; i++) {
+            Channel c = filtered.get(i);
             JSONObject item = new JSONObject();
             try {
-                item.put("index", i);
+                item.put("index", visible.indexOf(c));
                 item.put("name", c.name);
                 item.put("group", c.group);
                 item.put("source", c.source);
-                result.put(item);
+                rows.put(item);
             } catch (Exception ignored) {}
         }
         JSONObject wrapper = new JSONObject();
-        try { wrapper.put("items", result); } catch (Exception ignored) {}
+        try {
+            wrapper.put("items", rows);
+            wrapper.put("total", filtered.size());
+            wrapper.put("offset", safeOffset);
+        } catch (Exception ignored) {}
         return wrapper;
     }
 
