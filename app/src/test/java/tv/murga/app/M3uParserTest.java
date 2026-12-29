@@ -1,0 +1,31 @@
+package tv.murga.app;
+
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+public class M3uParserTest {
+    @Test public void parsesChannelAndMetadata() {
+        String m3u = "#EXTM3U\n#EXTINF:-1 tvg-id=\"pe.news\" group-title=\"Noticias\" x-year=\"2024\" x-licence=\"CC0\",Canal Perú\nhttps://example.com/live.m3u8\n";
+        Channel c = M3uParser.parse(m3u, "Prueba", "live").get(0);
+        assertEquals("Canal Perú", c.name);
+        assertEquals("Noticias", c.group);
+        assertEquals("2024", c.year);
+        assertEquals("CC0", c.license);
+        assertEquals("https://example.com/live.m3u8", c.url);
+    }
+
+    @Test public void moviesOverrideKindAndKeepXMetadata() {
+        String m3u = "#EXTM3U\n#EXTINF:-1 x-year=\"1999\" x-rating=\"8.2\" x-plot=\"Historia\" x-licence=\"Public Domain\",Película abierta\nhttps://example.com/movie.mp4\n";
+        Channel c = M3uParser.parse(m3u, "Catálogo", "movies").get(0);
+        assertEquals("movie", c.kind);
+        assertEquals("1999", c.year);
+        assertEquals("8.2", c.rating);
+        assertEquals("Historia", c.plot);
+        assertTrue(c.isVod());
+    }
+
+    @Test public void skipsVODWhenParsingLivePlaylist() {
+        String m3u = "#EXTM3U\n#EXTINF:-1 x-type=\"movie\",No es canal\nhttps://example.com/movie.mp4\n#EXTINF:-1,Canal real\nhttps://example.com/live.m3u8\n";
+        assertEquals(1, M3uParser.parse(m3u, "Prueba", "live").size());
+    }
+}

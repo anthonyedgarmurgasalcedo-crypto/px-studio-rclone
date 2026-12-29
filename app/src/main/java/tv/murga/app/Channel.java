@@ -1,0 +1,23 @@
+package tv.murga.app;
+
+public class Channel {
+    public String name = "";
+    public String url = "";
+    public String logo = "";
+    public String group = "";
+    public String tvgId = "";
+    public String country = "";
+    public String language = "";
+    public String kind = "";
+    public String source = "";
+    public String year = "";
+    public String rating = "";
+    public String plot = "";
+    public String license = "";
+    public String tier = "";
+
+    public boolean isVod() {
+        String k = kind == null ? "" : kind.toLowerCase();
+        return k.contains("movie") || k.contains("series") || k.contains("vod");
+    }
+}
