@@ -72,21 +72,21 @@ jobs:
           BADGING="$("$AAPT" dump badging app/build/outputs/apk/debug/app-debug.apk)"
           printf '%s\n' "$BADGING"
           echo "$BADGING" | grep -F "name='tv.murga.app'"
-          echo "$BADGING" | grep -F "versionName='1.0.4'"
+          echo "$BADGING" | grep -F "versionName='1.1.0'"
           echo "$BADGING" | grep -F "sdkVersion:'23'"
           echo "$BADGING" | grep -F "targetSdkVersion:'28'"
           echo "$BADGING" | grep -F "launchable-activity:" | grep -F "tv.murga.app.MainActivity"
       - name: Publish APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MURGA-TV-Android-v1.0.4
+          name: MURGA-TV-Android-v1.1.0
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
       - name: Publish JUnit reports
         uses: actions/upload-artifact@v4
         with:
-          name: MURGA-TV-JUnit-v1.0.4
+          name: MURGA-TV-JUnit-v1.1.0
           path: app/build/test-results/testDebugUnitTest/TEST-*.xml
           if-no-files-found: error
           retention-days: 30
@@ -94,18 +94,26 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 28
-          target: default
+          target: google_apis
+          profile: pixel_2
           arch: x86_64
+          cores: 2
+          ram-size: 2048M
+          heap-size: 512M
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
           emulator-boot-timeout: 600
           disable-animations: true
           script: |
             set -euo pipefail
-            adb install app/build/outputs/apk/debug/app-debug.apk
+            adb wait-for-device
+            adb shell input keyevent 82 || true
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
             gradle connectedDebugAndroidTest --no-daemon --stacktrace
             adb shell am force-stop tv.murga.app
             adb shell am start -W -n tv.murga.app/.MainActivity
-            sleep 5
-            if ! adb shell pidof tv.murga.app; then
-              adb logcat -d -s AndroidRuntime:E
+            sleep 8
+            if ! adb shell pidof tv.murga.app >/dev/null; then
+              adb logcat -d -s AndroidRuntime:E ActivityTaskManager:E
               exit 1
             fi
+            echo "La app mantuvo proceso activo en Android 9."
