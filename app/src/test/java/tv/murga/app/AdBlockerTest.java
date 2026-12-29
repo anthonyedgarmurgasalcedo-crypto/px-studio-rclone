@@ -28,6 +28,7 @@ public class AdBlockerTest {
         assertFalse(hosts.contains("path-only.example.com"));
         assertFalse(hosts.contains("singlelabel"));
         assertFalse(hosts.contains("bad_domain.example"));
+        assertFalse(hosts.contains("1.2.3.4"));
         assertEquals(2, hosts.size());
     }
 
@@ -41,6 +42,8 @@ public class AdBlockerTest {
         assertFalse(AdBlocker.isBlockedHost("notads.example.com", rules));
         assertFalse(AdBlocker.isBlockedHost("ads.example.com.attacker.net", rules));
         assertFalse(AdBlocker.isBlockedHost(null, rules));
+        assertFalse(AdBlocker.isBlockedHost("r1.googlevideo.com", Set.of("googlevideo.com")));
+        assertFalse(AdBlocker.isBlockedHost("edge.cloudfront.net", Set.of("cloudfront.net")));
     }
 
     @Test public void builtinAdsHostsAreRecognizedWithoutBlockingCommonVideoHosts() {
