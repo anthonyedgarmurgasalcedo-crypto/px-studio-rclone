@@ -59,7 +59,7 @@ public class ThumbnailLoader {
             connection.setConnectTimeout(7000);
             connection.setReadTimeout(9000);
             connection.setInstanceFollowRedirects(true);
-            connection.setRequestProperty("User-Agent", "MURGA-TV/1.0.2 (Android TV)");
+            connection.setRequestProperty("User-Agent", "MURGA-TV/1.0.3 (Android TV)");
             try (InputStream in = connection.getInputStream(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
                 byte[] buffer = new byte[8192];
                 int n, total = 0;
@@ -74,7 +74,7 @@ public class ThumbnailLoader {
                 BitmapFactory.decodeByteArray(bytes, 0, bytes.length, bounds);
                 BitmapFactory.Options options = new BitmapFactory.Options();
                 options.inSampleSize = Math.max(1, Math.min(4, Math.max(bounds.outWidth, bounds.outHeight) / 600));
-                options.inPreferredConfig = Bitmap.Config.RGB_565;
+                options.inPreferredConfig = Bitmap.Config.ARGB_8888;
                 return BitmapFactory.decodeByteArray(bytes, 0, bytes.length, options);
             }
         } catch (Exception ignored) {

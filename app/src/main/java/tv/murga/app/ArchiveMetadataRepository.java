@@ -98,7 +98,7 @@ public class ArchiveMetadataRepository {
         connection.setConnectTimeout(10000);
         connection.setReadTimeout(15000);
         connection.setInstanceFollowRedirects(true);
-        connection.setRequestProperty("User-Agent", "MURGA-TV/1.0.2 (Android TV)");
+        connection.setRequestProperty("User-Agent", "MURGA-TV/1.0.3 (Android TV)");
         try {
             int status = connection.getResponseCode();
             if (status < 200 || status >= 300) throw new IllegalStateException("HTTP " + status);
@@ -169,7 +169,7 @@ public class ArchiveMetadataRepository {
     private String clean(String raw) {
         if (raw == null || raw.trim().isEmpty()) return "";
         String text = Html.fromHtml(raw).toString().replace('\u00a0', ' ').trim();
-        text = text.replaceAll("[\\t ]+", " ").replaceAll("\\n{3,}", "\\n\\n");
+        text = text.replaceAll("[\\t ]+", " ").replaceAll("\\n{3,}", "\n\n");
         return text.length() > 2400 ? text.substring(0, 2397) + "…" : text;
     }
 

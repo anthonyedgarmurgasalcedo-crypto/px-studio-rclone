@@ -138,6 +138,14 @@ public class MainActivity extends Activity {
             Button b = button(LABELS[i]);
             b.setGravity(Gravity.CENTER_VERTICAL);
             b.setOnClickListener(v -> showSection(index, true));
+            b.setOnKeyListener((v, event) -> {
+                if (event.getAction() == KeyEvent.ACTION_DOWN &&
+                        event.getKeyCode() == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                    focusFirstCard();
+                    return true;
+                }
+                return false;
+            });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(54));
             lp.bottomMargin = dp(7);
             nav.addView(b, lp);
@@ -176,6 +184,14 @@ public class MainActivity extends Activity {
             }));
         }
         if (focusNav && nav.getChildCount() > index) nav.getChildAt(index).requestFocus();
+    }
+
+    private void focusFirstCard() {
+        grid.post(() -> {
+            RecyclerView.ViewHolder first = grid.findViewHolderForAdapterPosition(0);
+            if (first != null) first.itemView.requestFocus();
+            else grid.requestFocus();
+        });
     }
 
     private void refreshCurrent() {
@@ -274,7 +290,7 @@ public class MainActivity extends Activity {
         playerView.setBackgroundColor(Color.BLACK);
         setContentView(playerView);
         java.util.HashMap<String, String> requestHeaders = new java.util.HashMap<>();
-        requestHeaders.put("User-Agent", "MURGA-TV/1.0.1 (Android TV)");
+        requestHeaders.put("User-Agent", "MURGA-TV/1.0.3 (Android TV)");
         requestHeaders.putAll(c.headers);
         DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
                 .setUserAgent(requestHeaders.get("User-Agent"))
@@ -397,6 +413,17 @@ public class MainActivity extends Activity {
             h.sub.setText(detail);
             thumbnailLoader.load(c.logo, h.logo, c.isVod());
             h.itemView.setOnClickListener(v -> onItem(c));
+            h.itemView.setOnKeyListener((v, event) -> {
+                if (event.getAction() == KeyEvent.ACTION_DOWN &&
+                        event.getKeyCode() == KeyEvent.KEYCODE_DPAD_LEFT) {
+                    int position = h.getBindingAdapterPosition();
+                    if (position >= 0 && position % 3 == 0 && selectedSection < nav.getChildCount()) {
+                        nav.getChildAt(selectedSection).requestFocus();
+                        return true;
+                    }
+                }
+                return false;
+            });
             h.itemView.setOnLongClickListener(v -> { toggleFavorite(c); return true; });
             h.itemView.setOnFocusChangeListener((v,focused) -> {
                 v.setScaleX(focused?1.035f:1f); v.setScaleY(focused?1.035f:1f);

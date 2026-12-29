@@ -1,9 +1,9 @@
 # MURGA TV — Android TV
 
-Aplicación Android nativa para televisores Android TV, diseñada para Android 9 / API 28 (Sony Bravia XBR-55X805G). Versión 1.0.2.
+Aplicación Android nativa para televisores Android TV, diseñada para Android 9 / API 28 (Sony Bravia XBR-55X805G). Versión 1.0.3.
 
 ## Funciones
-- Navegación horizontal mediante mando D-pad.
+- Navegación horizontal mediante mando D-pad, con retorno entre menú lateral y cuadrícula.\n- Banner horizontal para el lanzador Android TV.
 - TV en vivo global y catálogo de canales de Perú.
 - Películas y series de catálogos VOD gratuitos.
 - Reproductor Media3/ExoPlayer: HLS, DASH y archivos progresivos compatibles.
