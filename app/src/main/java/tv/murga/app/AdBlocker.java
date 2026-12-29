@@ -29,9 +29,11 @@ public final class AdBlocker {
     private static final String PREFS = "murga_ad_filter";
     private static final String KEY_RULES = "host_rules";
     private static final String KEY_UPDATED = "updated_at";
+    private static final String KEY_LAST_ATTEMPT = "last_attempt";
     private static final String FILTER_URL =
             "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt";
     private static final long REFRESH_TTL_MS = 24L * 60L * 60L * 1000L;
+    private static final long RETRY_INTERVAL_MS = 6L * 60L * 60L * 1000L;
     private static final int MAX_FILTER_BYTES = 8 * 1024 * 1024;
     private static final int MAX_HOSTS = 100000;
 
@@ -82,8 +84,12 @@ public final class AdBlocker {
                     blockedHosts = mergeWithBuiltIns(cachedHosts);
                 }
 
+                long now = System.currentTimeMillis();
                 long updated = prefs.getLong(KEY_UPDATED, 0L);
-                if (System.currentTimeMillis() - updated >= REFRESH_TTL_MS || cachedHosts.isEmpty()) {
+                long lastAttempt = prefs.getLong(KEY_LAST_ATTEMPT, 0L);
+                boolean stale = now - updated >= REFRESH_TTL_MS || cachedHosts.isEmpty();
+                if (stale && now - lastAttempt >= RETRY_INTERVAL_MS) {
+                    prefs.edit().putLong(KEY_LAST_ATTEMPT, now).apply();
                     downloadAndStore(prefs);
                 }
             } finally {
