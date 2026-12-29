@@ -15,17 +15,32 @@ public class M3uParserTest {
     }
 
     @Test public void moviesOverrideKindAndKeepXMetadata() {
-        String m3u = "#EXTM3U\n#EXTINF:-1 x-year=\"1999\" x-rating=\"8.2\" x-plot=\"Historia\" x-licence=\"Public Domain\",Película abierta\nhttps://example.com/movie.mp4\n";
+        String m3u = "#EXTM3U\n#EXTINF:-1 x-year=\"1999\" x-rating=\"8.2\" x-plot=\"Una historia, con una coma.\" x-licence=\"Public Domain\",Película abierta\nhttps://example.com/movie.mp4\n";
         Channel c = M3uParser.parse(m3u, "Catálogo", "movies").get(0);
         assertEquals("movie", c.kind);
         assertEquals("1999", c.year);
         assertEquals("8.2", c.rating);
-        assertEquals("Historia", c.plot);
+        assertEquals("Una historia, con una coma.", c.plot);
         assertTrue(c.isVod());
     }
 
     @Test public void skipsVODWhenParsingLivePlaylist() {
         String m3u = "#EXTM3U\n#EXTINF:-1 x-type=\"movie\",No es canal\nhttps://example.com/movie.mp4\n#EXTINF:-1,Canal real\nhttps://example.com/live.m3u8\n";
         assertEquals(1, M3uParser.parse(m3u, "Prueba", "live").size());
+    }
+
+    @Test public void readsVlcOptionsAndUrlSuffixHeaders() {
+        String m3u = "#EXTM3U\n#EXTINF:-1,Canal con cabeceras\n#EXTVLCOPT:http-user-agent=TestAgent\n#EXTVLCOPT:http-referrer=https://ref.example/\nhttps://stream.example/live.m3u8|Cookie=a%3Db%3Bc%3Dd\n";
+        Channel c = M3uParser.parse(m3u, "Prueba", "live").get(0);
+        assertEquals("https://stream.example/live.m3u8", c.url);
+        assertEquals("TestAgent", c.headers.get("User-Agent"));
+        assertEquals("https://ref.example/", c.headers.get("Referer"));
+        assertEquals("a=b;c=d", c.headers.get("Cookie"));
+    }
+
+    @Test public void fallbackTitleUsesTvgName() {
+        String m3u = "#EXTM3U\n#EXTINF:-1 tvg-name=\"Canal de prueba\"\nhttps://example.com/live.m3u8\n";
+        Channel c = M3uParser.parse(m3u, "Prueba", "live").get(0);
+        assertEquals("Canal de prueba", c.name);
     }
 }

@@ -156,12 +156,12 @@ public class MainActivity extends Activity {
             adapter.setItems(current);
             status.setText(current.size() + " favoritos guardados en este televisor");
         } else {
-            current = repository.cached(SECTIONS[index]);
+            current = new ArrayList<>();
             adapter.setItems(current);
-            status.setText(current.isEmpty() ? "Sin caché todavía. Descargando listas…" : current.size() + " elementos en caché · actualizando fuentes…");
+            status.setText("Cargando catálogo guardado…");
             final String section = SECTIONS[index];
             repository.refresh(section, false, (items, failed) -> main.post(() -> {
-                if (!section.equals(SECTIONS[selectedSection])) return;
+                if (isFinishing() || isDestroyed() || !section.equals(SECTIONS[selectedSection])) return;
                 current = items;
                 adapter.setItems(current);
                 status.setText(items.size() + " elementos · " + failed + " fuentes no disponibles");
@@ -179,7 +179,7 @@ public class MainActivity extends Activity {
             status.setText("Actualizando fuentes…");
             final String section = SECTIONS[selectedSection];
             repository.refresh(section, true, (items, failed) -> main.post(() -> {
-                if (!section.equals(SECTIONS[selectedSection])) return;
+                if (isFinishing() || isDestroyed() || !section.equals(SECTIONS[selectedSection])) return;
                 current = items; adapter.setItems(items);
                 status.setText(items.size() + " elementos · " + failed + " fuentes no disponibles");
             }));
