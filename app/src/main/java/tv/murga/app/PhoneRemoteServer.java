@@ -97,7 +97,13 @@ public final class PhoneRemoteServer implements Closeable {
                 }
             }
         } catch (Exception ignored) {}
-        return addresses.isEmpty() ? "No se detectó una IP Wi-Fi" : String.join("\n", addresses);
+        if (addresses.isEmpty()) return "No se detectó una IP Wi-Fi";
+        StringBuilder joined = new StringBuilder();
+        for (String address : addresses) {
+            if (joined.length() > 0) joined.append("\\n");
+            joined.append(address);
+        }
+        return joined.toString();
     }
 
     private void handle(Socket socket) {
