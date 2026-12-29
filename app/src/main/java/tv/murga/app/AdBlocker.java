@@ -39,9 +39,19 @@ public final class AdBlocker {
 
     private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor();
     private static final AtomicBoolean INITIALIZATION_QUEUED = new AtomicBoolean(false);
+    private static final Set<String> PROTECTED_MEDIA_ROOTS = immutableProtectedMediaRoots();
     private static volatile Set<String> blockedHosts = immutableBuiltIns();
 
     private AdBlocker() {}
+
+    private static Set<String> immutableProtectedMediaRoots() {
+        HashSet<String> roots = new HashSet<>();
+        Collections.addAll(roots,
+                "googlevideo.com", "youtube.com", "youtu.be", "ytimg.com",
+                "cloudfront.net", "amazonaws.com", "akamaized.net", "akamaihd.net",
+                "fastly.net", "azureedge.net");
+        return Collections.unmodifiableSet(roots);
+    }
 
     private static Set<String> immutableBuiltIns() {
         HashSet<String> hosts = new HashSet<>();
@@ -112,12 +122,8 @@ public final class AdBlocker {
         while (normalized.endsWith(".")) {
             normalized = normalized.substring(0, normalized.length() - 1);
         }
-        if (normalized.isEmpty() || isProtectedMediaHost(normalized)) return false;
-
-        for (String rule : rules) {
-            if (normalized.equals(rule) || normalized.endsWith("." + rule)) return true;
-        }
-        return false;
+        if (normalized.isEmpty() || matchesAnySuffix(normalized, PROTECTED_MEDIA_ROOTS)) return false;
+        return matchesAnySuffix(normalized, rules);
     }
 
     /** Extracts only exact hostname rules; full EasyList-style syntax is not evaluated. */
@@ -146,15 +152,14 @@ public final class AdBlocker {
         return result;
     }
 
-    private static boolean isProtectedMediaHost(String host) {
-        // Shared video/CDN roots are too broad to block safely at hostname level.
-        String[] protectedRoots = {
-                "googlevideo.com", "youtube.com", "youtu.be", "ytimg.com",
-                "cloudfront.net", "amazonaws.com", "akamaized.net", "akamaihd.net",
-                "fastly.net", "azureedge.net"
-        };
-        for (String root : protectedRoots) {
-            if (host.equals(root) || host.endsWith("." + root)) return true;
+    /** Checks exact host and parent suffixes in O(number of labels), not O(number of rules). */
+    private static boolean matchesAnySuffix(String host, Set<String> rules) {
+        String candidate = host;
+        while (!candidate.isEmpty()) {
+            if (rules.contains(candidate)) return true;
+            int dot = candidate.indexOf('.');
+            if (dot < 0) break;
+            candidate = candidate.substring(dot + 1);
         }
         return false;
     }
