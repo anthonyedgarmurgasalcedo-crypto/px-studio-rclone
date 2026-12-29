@@ -160,7 +160,7 @@ public class MainActivity extends Activity {
             adapter.setItems(current);
             status.setText(current.isEmpty() ? "Sin caché todavía. Descargando listas…" : current.size() + " elementos en caché · actualizando fuentes…");
             final String section = SECTIONS[index];
-            repository.refresh(section, (items, failed) -> main.post(() -> {
+            repository.refresh(section, false, (items, failed) -> main.post(() -> {
                 if (!section.equals(SECTIONS[selectedSection])) return;
                 current = items;
                 adapter.setItems(current);
@@ -178,7 +178,7 @@ public class MainActivity extends Activity {
         } else {
             status.setText("Actualizando fuentes…");
             final String section = SECTIONS[selectedSection];
-            repository.refresh(section, (items, failed) -> main.post(() -> {
+            repository.refresh(section, true, (items, failed) -> main.post(() -> {
                 if (!section.equals(SECTIONS[selectedSection])) return;
                 current = items; adapter.setItems(items);
                 status.setText(items.size() + " elementos · " + failed + " fuentes no disponibles");
