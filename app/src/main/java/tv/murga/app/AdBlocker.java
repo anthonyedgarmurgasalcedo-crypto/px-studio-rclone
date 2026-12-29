@@ -125,22 +125,14 @@ public final class AdBlocker {
             }
 
             String rule = line.substring(2);
-            int end = firstRuleSeparator(rule);
+            int end = rule.indexOf('^');
             if (end <= 0) continue;
+            String options = rule.substring(end + 1);
+            if (!options.isEmpty() && !options.startsWith("$")) continue;
             String host = rule.substring(0, end).toLowerCase(Locale.ROOT);
             if (isValidHostRule(host)) result.add(host);
         }
         return result;
-    }
-
-    private static int firstRuleSeparator(String value) {
-        int end = value.length();
-        char[] separators = {'^', '$', '/', '?', '#', '|'};
-        for (char separator : separators) {
-            int index = value.indexOf(separator);
-            if (index >= 0 && index < end) end = index;
-        }
-        return end == value.length() ? -1 : end;
     }
 
     private static boolean isValidHostRule(String host) {
