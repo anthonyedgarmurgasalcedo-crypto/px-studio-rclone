@@ -332,6 +332,7 @@ public class MainActivity extends Activity {
 
     private void exitPlayer() {
         if (player != null) { player.release(); player = null; }
+        currentPlayingName = "";
         playerView = null;
         inPlayer = false;
         setContentView(root);
