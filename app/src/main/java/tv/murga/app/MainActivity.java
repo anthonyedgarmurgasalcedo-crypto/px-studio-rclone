@@ -343,9 +343,26 @@ public class MainActivity extends Activity {
         setContentView(playerView);
         player = MediaPlayerFactory.create(this, c.headers);
         playerView.setPlayer(player);
+        final boolean[] errorDialogVisible = {false};
         player.addListener(new Player.Listener() {
             @Override public void onPlayerError(PlaybackException error) {
-                Toast.makeText(MainActivity.this, "Error de reproducción: " + error.getErrorCodeName() + ". La fuente puede estar caída, bloqueada o usar un formato no compatible.", Toast.LENGTH_LONG).show();
+                if (errorDialogVisible[0] || isFinishing() || isDestroyed()) return;
+                errorDialogVisible[0] = true;
+                new AlertDialog.Builder(MainActivity.this)
+                        .setTitle("No se pudo reproducir este canal")
+                        .setMessage("Código: " + error.getErrorCodeName() +
+                                "\n\nLa emisión puede estar temporalmente caída, restringida por región o usar un formato no compatible. Puedes intentar conectarte otra vez.")
+                        .setPositiveButton("REINTENTAR", (dialog, which) -> {
+                            errorDialogVisible[0] = false;
+                            if (player != null) {
+                                player.seekToDefaultPosition();
+                                player.prepare();
+                                player.play();
+                            }
+                        })
+                        .setNegativeButton("VOLVER A CANALES", (dialog, which) -> exitPlayer())
+                        .setOnCancelListener(dialog -> errorDialogVisible[0] = false)
+                        .show();
             }
         });
         player.setMediaItem(MediaItem.fromUri(c.url));
