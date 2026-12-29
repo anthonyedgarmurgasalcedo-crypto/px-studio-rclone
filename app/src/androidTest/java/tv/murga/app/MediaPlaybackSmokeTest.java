@@ -67,11 +67,13 @@ public class MediaPlaybackSmokeTest {
                 player.play();
             });
 
-            boolean rendered = firstFrame.await(55, TimeUnit.SECONDS);
-            assertTrue(label + " no consiguió renderizar un primer fotograma. Error: " + error.get(), rendered);
-            assertNull(label + " devolvió error de reproducción: " + error.get(), error.get());
-        } finally {
-            scenarioRelease(playerRef);
+            try {
+                boolean rendered = firstFrame.await(55, TimeUnit.SECONDS);
+                assertTrue(label + " no consiguió renderizar un primer fotograma. Error: " + error.get(), rendered);
+                assertNull(label + " devolvió error de reproducción: " + error.get(), error.get());
+            } finally {
+                scenario.onActivity(activity -> scenarioRelease(playerRef));
+            }
         }
     }
 
