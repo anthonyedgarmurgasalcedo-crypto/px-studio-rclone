@@ -219,7 +219,7 @@ public final class AdBlocker {
 
             StringBuilder serialized = new StringBuilder();
             for (String host : parsed) {
-                if (serialized.length() > 0) serialized.append('\\n');
+                if (serialized.length() > 0) serialized.append('\n');
                 serialized.append(host);
             }
             prefs.edit()
