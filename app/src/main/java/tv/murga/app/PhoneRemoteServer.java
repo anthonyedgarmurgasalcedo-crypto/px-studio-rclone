@@ -44,7 +44,9 @@ public final class PhoneRemoteServer implements Closeable {
     private volatile boolean closed = false;
     private volatile String failure = "";
     private volatile ServerSocket serverSocket;
-    private final ExecutorService clients = Executors.newCachedThreadPool();
+    private final ExecutorService clients = Executors.newFixedThreadPool(4);
+    private volatile int failedPairAttempts = 0;
+    private volatile long pairBlockedUntilMs = 0L;
 
     public PhoneRemoteServer(Listener listener) {
         this.listener = listener;
@@ -145,12 +147,24 @@ public final class PhoneRemoteServer implements Closeable {
                 return;
             }
             if ("POST".equals(method) && "/api/pair".equals(path)) {
+                long now = System.currentTimeMillis();
+                if (now < pairBlockedUntilMs) {
+                    respond(out, 429, "application/json; charset=utf-8", "{\"ok\":false,\"error\":\"Demasiados intentos. Espera un minuto y vuelve a probar.\"}");
+                    return;
+                }
                 JSONObject data = json(body);
                 String candidate = data.optString("pin", "");
                 if (!constantEquals(pin, candidate)) {
+                    failedPairAttempts++;
+                    if (failedPairAttempts >= 5) {
+                        failedPairAttempts = 0;
+                        pairBlockedUntilMs = now + 60000L;
+                    }
                     respond(out, 401, "application/json; charset=utf-8", "{\"ok\":false,\"error\":\"Código incorrecto\"}");
                     return;
                 }
+                failedPairAttempts = 0;
+                pairBlockedUntilMs = 0L;
                 token = UUID.randomUUID().toString().replace("-", "") + UUID.randomUUID().toString().replace("-", "");
                 respond(out, 200, "application/json; charset=utf-8", new JSONObject().put("ok", true).put("token", token).toString());
                 return;
@@ -206,7 +220,7 @@ public final class PhoneRemoteServer implements Closeable {
     private static void respond(OutputStream out, int status, String mime, String body) throws Exception {
         byte[] data = body.getBytes(StandardCharsets.UTF_8);
         String reason = status == 200 ? "OK" : status == 400 ? "Bad Request" : status == 401 ? "Unauthorized" :
-                status == 404 ? "Not Found" : status == 413 ? "Payload Too Large" : "Error";
+                status == 404 ? "Not Found" : status == 413 ? "Payload Too Large" : status == 429 ? "Too Many Requests" : "Error";
         String header = "HTTP/1.1 " + status + " " + reason + "\r\n" +
                 "Content-Type: " + mime + "\r\n" +
                 "Content-Length: " + data.length + "\r\n" +
