@@ -2,6 +2,9 @@ package tv.murga.app;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Intent;
+import android.media.AudioManager;
+import android.net.Uri;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -34,13 +37,15 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 public class MainActivity extends Activity {
     private static final int BG = Color.rgb(8, 11, 20);
     private static final int PANEL = Color.rgb(20, 25, 42);
     private static final int PURPLE = Color.rgb(124, 92, 220);
-    private static final String[] LABELS = {"TV EN VIVO", "PERÚ", "PELÍCULAS", "SERIES", "FAVORITOS"};
-    private static final String[] SECTIONS = {"live", "peru", "movies", "series", "favorites"};
+    private static final String[] LABELS = {"TV EN VIVO", "PERÚ", "PELÍCULAS", "SERIES", "KIDS 🌈", "FAVORITOS"};
+    private static final String[] SECTIONS = {"live", "peru", "movies", "series", "kids", "favorites"};
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private CatalogRepository repository;
@@ -56,6 +61,8 @@ public class MainActivity extends Activity {
     private ExoPlayer player;
     private PlayerView playerView;
     private boolean inPlayer = false;
+    private PhoneRemoteServer phoneRemote;
+    private String currentPlayingName = "";
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -64,6 +71,12 @@ public class MainActivity extends Activity {
         archiveMetadata = new ArchiveMetadataRepository(this);
         thumbnailLoader = new ThumbnailLoader();
         buildUi();
+        phoneRemote = new PhoneRemoteServer(new PhoneRemoteServer.Listener() {
+            @Override public JSONObject state() { return remoteState(); }
+            @Override public JSONArray channels() { return remoteChannels(); }
+            @Override public void command(JSONObject command) { main.post(() -> handleRemoteCommand(command)); }
+        });
+        phoneRemote.start();
         showSection(0, true);
     }
 
@@ -81,7 +94,10 @@ public class MainActivity extends Activity {
         header.addView(tagline);
         Button refresh = button("ACTUALIZAR");
         refresh.setOnClickListener(v -> refreshCurrent());
-        header.addView(refresh, new LinearLayout.LayoutParams(dp(150), dp(48)));
+        header.addView(refresh, new LinearLayout.LayoutParams(dp(135), dp(48)));
+        Button mobile = button("CONTROL MÓVIL");
+        mobile.setOnClickListener(v -> showPhoneRemote());
+        header.addView(mobile, new LinearLayout.LayoutParams(dp(160), dp(48)));
         root.addView(header);
 
         LinearLayout body = new LinearLayout(this);
@@ -162,6 +178,7 @@ public class MainActivity extends Activity {
         selectedSection = index;
         if (search != null) search.setText("");
         pageTitle.setText(LABELS[index]);
+        if (grid != null) grid.setLayoutManager(new GridLayoutManager(this, index == 4 ? 2 : 3));
         for (int i=0; i<nav.getChildCount(); i++) {
             Button b=(Button)nav.getChildAt(i);
             b.setBackground(round(i==index ? PURPLE : PANEL, 12));
@@ -170,6 +187,10 @@ public class MainActivity extends Activity {
             current = readFavorites();
             adapter.setItems(current);
             status.setText(current.size() + " favoritos guardados en este televisor");
+        } else if ("kids".equals(SECTIONS[index])) {
+            current = KidsCatalog.build();
+            adapter.setItems(current);
+            status.setText("Accesos oficiales infantiles · algunos servicios pueden mostrar anuncios");
         } else {
             current = new ArrayList<>();
             adapter.setItems(current);
@@ -198,6 +219,9 @@ public class MainActivity extends Activity {
         if ("favorites".equals(SECTIONS[selectedSection])) {
             current = readFavorites(); adapter.setItems(current);
             status.setText(current.size() + " favoritos guardados");
+        } else if ("kids".equals(SECTIONS[selectedSection])) {
+            current = KidsCatalog.build(); adapter.setItems(current);
+            status.setText("Accesos oficiales infantiles · algunos servicios pueden mostrar anuncios");
         } else {
             status.setText("Actualizando fuentes…");
             final String section = SECTIONS[selectedSection];
@@ -211,6 +235,10 @@ public class MainActivity extends Activity {
     }
 
     private void onItem(Channel c) {
+        if ("kids_external".equals(c.kind)) {
+            openKidsItem(c);
+            return;
+        }
         if (selectedSection == 3) {
             showSeriesEpisodes(c);
             return;
@@ -283,6 +311,7 @@ public class MainActivity extends Activity {
     }
 
     private void play(Channel c) {
+        currentPlayingName = c.name;
         inPlayer = true;
         playerView = new PlayerView(this);
         playerView.setUseController(true);
@@ -290,7 +319,7 @@ public class MainActivity extends Activity {
         playerView.setBackgroundColor(Color.BLACK);
         setContentView(playerView);
         java.util.HashMap<String, String> requestHeaders = new java.util.HashMap<>();
-        requestHeaders.put("User-Agent", "MURGA-TV/1.0.3 (Android TV)");
+        requestHeaders.put("User-Agent", "MURGA-TV/1.0.4 (Android TV)");
         requestHeaders.putAll(c.headers);
         DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
                 .setUserAgent(requestHeaders.get("User-Agent"))
@@ -304,7 +333,7 @@ public class MainActivity extends Activity {
         playerView.setPlayer(player);
         player.addListener(new Player.Listener() {
             @Override public void onPlayerError(PlaybackException error) {
-                Toast.makeText(MainActivity.this, "No se pudo reproducir esta fuente. Puede estar caída o restringida.", Toast.LENGTH_LONG).show();
+                Toast.makeText(MainActivity.this, "Error de reproducción: " + error.getErrorCodeName() + ". La fuente puede estar caída, bloqueada o usar un formato no compatible.", Toast.LENGTH_LONG).show();
             }
         });
         player.setMediaItem(MediaItem.fromUri(c.url));
@@ -345,7 +374,7 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) {}
         getSharedPreferences("murga", MODE_PRIVATE).edit().putString("favorites",arr.toString()).apply();
         Toast.makeText(this, removed ? "Favorito eliminado" : "Añadido a favoritos", Toast.LENGTH_SHORT).show();
-        if (selectedSection==4) { current=readFavorites(); adapter.setItems(current); }
+        if (selectedSection==5) { current=readFavorites(); adapter.setItems(current); }
     }
 
     private boolean isFavorite(Channel c) {
@@ -404,20 +433,30 @@ public class MainActivity extends Activity {
             Channel c=shown.get(position);
             h.title.setText(selectedSection == 3 && !c.group.isEmpty() ? c.group : c.name);
             String detail;
-            if (selectedSection == 3) {
-                detail = countEpisodes(c) + " episodios";
+            if (selectedSection == 4) {
+                detail = c.group + " · acceso oficial";
+                h.logo.setImageDrawable(null);
+                int color = c.group.contains("PRIMERAS") ? 0xFF8B78C8 :
+                        c.group.contains("JUEGOS") ? 0xFFE58B6D :
+                        c.group.contains("EXPLORAR") ? 0xFF5B9DA5 :
+                        c.group.contains("MÚSICA") ? 0xFFDD9AB8 : 0xFF6D9D82;
+                h.logo.setBackground(round(color, 16));
+                h.logo.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(112)));
             } else {
-                detail = !c.year.isEmpty() ? c.year : c.group;
+                if (selectedSection == 3) detail = countEpisodes(c) + " episodios";
+                else detail = !c.year.isEmpty() ? c.year : c.group;
+                if (!c.source.isEmpty()) detail += (detail.isEmpty()?"":" · ") + c.source;
+                h.logo.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(86)));
+                h.logo.setBackground(round(PANEL, 10));
+                thumbnailLoader.load(c.logo, h.logo, c.isVod());
             }
-            if (!c.source.isEmpty()) detail += (detail.isEmpty()?"":" · ") + c.source;
             h.sub.setText(detail);
-            thumbnailLoader.load(c.logo, h.logo, c.isVod());
             h.itemView.setOnClickListener(v -> onItem(c));
             h.itemView.setOnKeyListener((v, event) -> {
                 if (event.getAction() == KeyEvent.ACTION_DOWN &&
                         event.getKeyCode() == KeyEvent.KEYCODE_DPAD_LEFT) {
                     int position = h.getBindingAdapterPosition();
-                    if (position >= 0 && position % 3 == 0 && selectedSection < nav.getChildCount()) {
+                    if (position >= 0 && position % (selectedSection == 4 ? 2 : 3) == 0 && selectedSection < nav.getChildCount()) {
                         nav.getChildAt(selectedSection).requestFocus();
                         return true;
                     }
@@ -469,6 +508,7 @@ public class MainActivity extends Activity {
     }
     @Override protected void onDestroy() {
         if (player != null) { player.release(); player = null; }
+        if (phoneRemote != null) { phoneRemote.close(); phoneRemote = null; }
         if (repository != null) repository.shutdown();
         if (archiveMetadata != null) archiveMetadata.shutdown();
         if (thumbnailLoader != null) thumbnailLoader.shutdown();
@@ -490,6 +530,128 @@ public class MainActivity extends Activity {
         int count = 0;
         for (Channel episode : current) if (series.group.equals(episode.group)) count++;
         return Math.max(1, count);
+    }
+
+
+    private void openKidsItem(Channel c) {
+        new AlertDialog.Builder(this)
+                .setTitle(c.name)
+                .setMessage(c.plot + "\n\nMURGA TV abre el servicio oficial. YouTube puede mostrar anuncios en su modalidad gratuita; la app no los elimina ni los bloquea.")
+                .setPositiveButton("ABRIR CONTENIDO", (d,w) -> {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(c.url))); }
+                    catch (Exception e) { Toast.makeText(this, "No hay una aplicación compatible para abrir este enlace.", Toast.LENGTH_LONG).show(); }
+                })
+                .setNegativeButton("VOLVER", null)
+                .show();
+    }
+
+    private void showPhoneRemote() {
+        if (phoneRemote == null) return;
+        StringBuilder message = new StringBuilder();
+        message.append("Conecta el iPhone y el televisor a la misma red Wi-Fi.\n\n");
+        for (String ip : phoneRemote.getAddresses().split("\\n")) {
+            if (!ip.trim().isEmpty()) message.append("http://").append(ip.trim()).append(":")
+                    .append(PhoneRemoteServer.PORT).append("\n");
+        }
+        message.append("\nCódigo de emparejamiento: ").append(phoneRemote.getPin());
+        String failure = phoneRemote.getFailure();
+        if (!failure.isEmpty()) message.append("\n\nError del servidor: ").append(failure);
+        new AlertDialog.Builder(this).setTitle("CONTROL DESDE IPHONE")
+                .setMessage(message.toString())
+                .setPositiveButton("ENTENDIDO", null).show();
+    }
+
+    private JSONObject remoteState() {
+        if (Looper.myLooper() == Looper.getMainLooper()) return makeRemoteState();
+        final JSONObject[] value = new JSONObject[1];
+        CountDownLatch latch = new CountDownLatch(1);
+        main.post(() -> { value[0] = makeRemoteState(); latch.countDown(); });
+        try { latch.await(3, TimeUnit.SECONDS); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        return value[0] == null ? new JSONObject() : value[0];
+    }
+
+    private JSONObject makeRemoteState() {
+        JSONObject value = new JSONObject();
+        try {
+            value.put("section", SECTIONS[selectedSection]);
+            value.put("sectionLabel", LABELS[selectedSection]);
+            value.put("playingTitle", currentPlayingName);
+            value.put("playing", player != null && player.isPlaying());
+        } catch (Exception ignored) {}
+        return value;
+    }
+
+    private JSONArray remoteChannels() {
+        if (Looper.myLooper() == Looper.getMainLooper()) return makeRemoteChannels();
+        final JSONArray[] value = new JSONArray[1];
+        CountDownLatch latch = new CountDownLatch(1);
+        main.post(() -> { value[0] = makeRemoteChannels(); latch.countDown(); });
+        try { latch.await(3, TimeUnit.SECONDS); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        return value[0] == null ? new JSONArray() : value[0];
+    }
+
+    private JSONArray makeRemoteChannels() {
+        JSONArray result = new JSONArray();
+        List<Channel> visible = visibleRemoteItems();
+        for (int i = 0; i < visible.size(); i++) {
+            Channel c = visible.get(i);
+            JSONObject item = new JSONObject();
+            try {
+                item.put("index", i);
+                item.put("name", c.name);
+                item.put("group", c.group);
+                item.put("source", c.source);
+                result.put(item);
+            } catch (Exception ignored) {}
+        }
+        JSONObject wrapper = new JSONObject();
+        try { wrapper.put("items", result); } catch (Exception ignored) {}
+        return wrapper;
+    }
+
+    private List<Channel> visibleRemoteItems() {
+        return selectedSection == 3 ? seriesGroups(current) : new ArrayList<>(current);
+    }
+
+    private void handleRemoteCommand(JSONObject command) {
+        String action = command.optString("action", "");
+        switch (action) {
+            case "section": {
+                String section = command.optString("section", "");
+                for (int i = 0; i < SECTIONS.length; i++) {
+                    if (SECTIONS[i].equals(section)) { showSection(i, false); return; }
+                }
+                break;
+            }
+            case "play": {
+                int index = command.optInt("index", -1);
+                List<Channel> items = visibleRemoteItems();
+                if (index >= 0 && index < items.size()) onItem(items.get(index));
+                break;
+            }
+            case "pause":
+                if (player != null) player.pause();
+                break;
+            case "resume":
+                if (player != null) player.play();
+                break;
+            case "stop":
+                if (inPlayer) exitPlayer();
+                break;
+            case "volumeUp":
+            case "volumeDown": {
+                AudioManager audio = (AudioManager) getSystemService(AUDIO_SERVICE);
+                if (audio != null) audio.adjustStreamVolume(AudioManager.STREAM_MUSIC,
+                        "volumeUp".equals(action) ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER,
+                        AudioManager.FLAG_SHOW_UI);
+                break;
+            }
+            case "refresh":
+                refreshCurrent();
+                break;
+            default:
+                Toast.makeText(this, "Acción remota no reconocida.", Toast.LENGTH_SHORT).show();
+        }
     }
 
     private int dp(float value){return (int)(value*getResources().getDisplayMetrics().density+0.5f);}
