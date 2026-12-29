@@ -49,4 +49,13 @@ public class M3uParserTest {
         assertEquals("sample-film", ArchiveMetadataRepository.identifierFromSource("https://archive.org/details/sample-film"));
         assertEquals("", ArchiveMetadataRepository.identifierFromSource("https://example.org/details/sample-film"));
     }
+    @Test public void preservesCountryLanguageAndSourceMetadataForFilters() {
+        String m3u = "#EXTM3U\n#EXTINF:-1 tvg-country=\"PE\" tvg-language=\"Spanish\" group-title=\"Noticias\",Canal de Perú\nhttps://example.com/pe.m3u8\n";
+        Channel c = M3uParser.parse(m3u, "Nexonic · Perú", "live").get(0);
+        assertEquals("PE", c.country);
+        assertEquals("Spanish", c.language);
+        assertEquals("Noticias", c.group);
+        assertEquals("Nexonic · Perú", c.source);
+    }
+
 }
