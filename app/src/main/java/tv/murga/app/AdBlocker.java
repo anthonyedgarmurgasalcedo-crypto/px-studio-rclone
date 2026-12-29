@@ -106,7 +106,7 @@ public final class AdBlocker {
         while (normalized.endsWith(".")) {
             normalized = normalized.substring(0, normalized.length() - 1);
         }
-        if (normalized.isEmpty()) return false;
+        if (normalized.isEmpty() || isProtectedMediaHost(normalized)) return false;
 
         for (String rule : rules) {
             if (normalized.equals(rule) || normalized.endsWith("." + rule)) return true;
@@ -140,6 +140,19 @@ public final class AdBlocker {
         return result;
     }
 
+    private static boolean isProtectedMediaHost(String host) {
+        // Shared video/CDN roots are too broad to block safely at hostname level.
+        String[] protectedRoots = {
+                "googlevideo.com", "youtube.com", "youtu.be", "ytimg.com",
+                "cloudfront.net", "amazonaws.com", "akamaized.net", "akamaihd.net",
+                "fastly.net", "azureedge.net"
+        };
+        for (String root : protectedRoots) {
+            if (host.equals(root) || host.endsWith("." + root)) return true;
+        }
+        return false;
+    }
+
     private static boolean isValidHostRule(String host) {
         if (host.length() < 4 || host.length() > 253 || host.startsWith(".")
                 || host.endsWith(".") || host.contains("..")) return false;
@@ -147,6 +160,14 @@ public final class AdBlocker {
 
         String[] labels = host.split("\\.");
         if (labels.length < 2) return false;
+        boolean numericAddress = true;
+        for (char ch : host.toCharArray()) {
+            if (!(ch >= '0' && ch <= '9') && ch != '.') {
+                numericAddress = false;
+                break;
+            }
+        }
+        if (numericAddress) return false;
         for (String label : labels) {
             if (label.isEmpty() || label.length() > 63 || label.startsWith("-") || label.endsWith("-")) {
                 return false;
