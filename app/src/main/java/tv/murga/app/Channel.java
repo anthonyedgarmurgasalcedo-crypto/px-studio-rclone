@@ -13,6 +13,7 @@ public class Channel {
     public String language = "";
     public String kind = "";
     public String source = "";
+    public String sourceUrl = "";
     public String year = "";
     public String rating = "";
     public String plot = "";

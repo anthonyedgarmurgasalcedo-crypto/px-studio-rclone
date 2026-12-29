@@ -15,12 +15,13 @@ public class M3uParserTest {
     }
 
     @Test public void moviesOverrideKindAndKeepXMetadata() {
-        String m3u = "#EXTM3U\n#EXTINF:-1 x-year=\"1999\" x-rating=\"8.2\" x-plot=\"Una historia, con una coma.\" x-licence=\"Public Domain\",Película abierta\nhttps://example.com/movie.mp4\n";
+        String m3u = "#EXTM3U\n#EXTINF:-1 x-year=\"1999\" x-rating=\"8.2\" x-plot=\"Una historia, con una coma.\" x-licence=\"Public Domain\" x-source=\"https://archive.org/details/sample-film\",Película abierta\nhttps://example.com/movie.mp4\n";
         Channel c = M3uParser.parse(m3u, "Catálogo", "movies").get(0);
         assertEquals("movie", c.kind);
         assertEquals("1999", c.year);
         assertEquals("8.2", c.rating);
         assertEquals("Una historia, con una coma.", c.plot);
+        assertEquals("https://archive.org/details/sample-film", c.sourceUrl);
         assertTrue(c.isVod());
     }
 
@@ -42,5 +43,10 @@ public class M3uParserTest {
         String m3u = "#EXTM3U\n#EXTINF:-1 tvg-name=\"Canal de prueba\"\nhttps://example.com/live.m3u8\n";
         Channel c = M3uParser.parse(m3u, "Prueba", "live").get(0);
         assertEquals("Canal de prueba", c.name);
+    }
+
+    @Test public void archiveSourceIdentifierIsRestrictedToArchiveOrg() {
+        assertEquals("sample-film", ArchiveMetadataRepository.identifierFromSource("https://archive.org/details/sample-film"));
+        assertEquals("", ArchiveMetadataRepository.identifierFromSource("https://example.org/details/sample-film"));
     }
 }

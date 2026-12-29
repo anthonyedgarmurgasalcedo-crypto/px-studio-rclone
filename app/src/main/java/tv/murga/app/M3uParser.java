@@ -88,6 +88,7 @@ public final class M3uParser {
                 c.language = first(attrs.get("tvg-language"), attrs.get("language"), "");
                 c.kind = kind;
                 c.source = source;
+                c.sourceUrl = first(attrs.get("x-source"), attrs.get("source"), "");
                 c.year = first(attrs.get("x-year"), attrs.get("year"), "");
                 c.rating = first(attrs.get("x-rating"), attrs.get("rating"), "");
                 c.plot = first(attrs.get("x-plot"), attrs.get("plot"), attrs.get("description"), "");

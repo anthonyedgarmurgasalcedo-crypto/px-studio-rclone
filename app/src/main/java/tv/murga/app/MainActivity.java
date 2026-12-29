@@ -16,6 +16,7 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.media3.common.MediaItem;
@@ -29,6 +30,8 @@ import androidx.recyclerview.widget.RecyclerView;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Locale;
 
@@ -41,6 +44,8 @@ public class MainActivity extends Activity {
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private CatalogRepository repository;
+    private ArchiveMetadataRepository archiveMetadata;
+    private ThumbnailLoader thumbnailLoader;
     private LinearLayout root, nav;
     private RecyclerView grid;
     private TextView status, pageTitle;
@@ -56,6 +61,8 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         repository = new CatalogRepository(this);
+        archiveMetadata = new ArchiveMetadataRepository(this);
+        thumbnailLoader = new ThumbnailLoader();
         buildUi();
         showSection(0, true);
     }
@@ -163,7 +170,7 @@ public class MainActivity extends Activity {
             repository.refresh(section, false, (items, failed) -> main.post(() -> {
                 if (isFinishing() || isDestroyed() || !section.equals(SECTIONS[selectedSection])) return;
                 current = items;
-                adapter.setItems(current);
+                adapter.setItems("series".equals(section) ? seriesGroups(items) : current);
                 status.setText(items.size() + " elementos · " + failed + " fuentes no disponibles");
                 if (items.isEmpty()) status.setText("No se recibió catálogo. Comprueba la conexión o pulsa ACTUALIZAR.");
             }));
@@ -180,30 +187,83 @@ public class MainActivity extends Activity {
             final String section = SECTIONS[selectedSection];
             repository.refresh(section, true, (items, failed) -> main.post(() -> {
                 if (isFinishing() || isDestroyed() || !section.equals(SECTIONS[selectedSection])) return;
-                current = items; adapter.setItems(items);
+                current = items;
+                adapter.setItems("series".equals(section) ? seriesGroups(items) : items);
                 status.setText(items.size() + " elementos · " + failed + " fuentes no disponibles");
             }));
         }
     }
 
     private void onItem(Channel c) {
-        boolean vod = c.isVod() || selectedSection==2 || selectedSection==3;
+        if (selectedSection == 3) {
+            showSeriesEpisodes(c);
+            return;
+        }
+        boolean vod = c.isVod() || selectedSection == 2;
         if (!vod) { play(c); return; }
-        String message = "";
-        if (!c.year.isEmpty()) message += "Año: " + c.year + "\n";
-        if (!c.rating.isEmpty()) message += "Calificación: " + c.rating + "\n";
-        if (!c.group.isEmpty()) message += "Categoría: " + c.group + "\n";
-        message += "Fuente: " + c.source + "\nLicencia declarada: " + c.license;
-        if (!c.tier.isEmpty()) message += "\nNivel de fuente: " + c.tier;
-        if (!c.plot.isEmpty()) message += "\n\n" + c.plot;
-        else message += "\n\nLa lista no proporcionó una sinopsis para este elemento.";
+        showDetails(c);
+    }
+
+    private void showSeriesEpisodes(Channel series) {
+        String group = series.group == null ? "" : series.group.trim();
+        ArrayList<Channel> episodes = new ArrayList<>();
+        if (group.isEmpty()) episodes.add(series);
+        else for (Channel episode : current) if (group.equals(episode.group)) episodes.add(episode);
+
+        if (episodes.isEmpty()) {
+            Toast.makeText(this, "No se encontraron episodios para esta serie.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String[] labels = new String[episodes.size()];
+        for (int i = 0; i < episodes.size(); i++) {
+            Channel episode = episodes.get(i);
+            labels[i] = episode.name + (episode.year.isEmpty() ? "" : " · " + episode.year);
+        }
         new AlertDialog.Builder(this)
+                .setTitle(group.isEmpty() ? series.name : group)
+                .setItems(labels, (dialog, which) -> showDetails(episodes.get(which)))
+                .setNegativeButton("CERRAR", null)
+                .show();
+    }
+
+    private void showDetails(Channel c) {
+        AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(c.name)
-                .setMessage(message)
+                .setMessage(detailsMessage(c, null))
                 .setPositiveButton("REPRODUCIR", (d,w) -> play(c))
                 .setNeutralButton(isFavorite(c) ? "QUITAR FAVORITO" : "AÑADIR FAVORITO", (d,w) -> toggleFavorite(c))
                 .setNegativeButton("CERRAR", null)
                 .show();
+
+        if (!c.sourceUrl.isEmpty()) {
+            archiveMetadata.fetch(c, metadata -> {
+                if (metadata != null && !isFinishing() && !isDestroyed() && dialog.isShowing()) {
+                    dialog.setMessage(detailsMessage(c, metadata));
+                }
+            });
+        }
+    }
+
+    private String detailsMessage(Channel c, ArchiveMetadataRepository.Metadata metadata) {
+        StringBuilder message = new StringBuilder();
+        String year = !c.year.isEmpty() ? c.year : (metadata == null ? "" : metadata.date);
+        if (!year.isEmpty()) message.append("Año/fecha: ").append(year).append("\n");
+        if (!c.rating.isEmpty()) message.append("Calificación: ").append(c.rating).append("\n");
+        if (!c.group.isEmpty()) message.append("Categoría: ").append(c.group).append("\n");
+        message.append("Fuente del catálogo: ").append(c.source).append("\n");
+        message.append("Licencia declarada: ").append(c.license.isEmpty() ? "Sin declarar" : c.license);
+        if (!c.tier.isEmpty()) message.append("\nNivel de fuente: ").append(c.tier);
+        if (metadata != null) {
+            if (!metadata.creator.isEmpty()) message.append("\nAutoría: ").append(metadata.creator);
+            if (!metadata.licenseUrl.isEmpty()) message.append("\nLicencia en archivo: ").append(metadata.licenseUrl);
+            if (!metadata.subjects.isEmpty()) message.append("\nTemas: ").append(metadata.subjects);
+        }
+        String description = metadata != null && !metadata.description.isEmpty() ? metadata.description : c.plot;
+        if (!description.isEmpty()) message.append("\n\n").append(description);
+        else if (!c.sourceUrl.isEmpty()) message.append("\n\nConsultando la ficha del archivo…");
+        else message.append("\n\nLa lista no proporcionó una sinopsis para este elemento.");
+        if (!c.sourceUrl.isEmpty()) message.append("\n\nRegistro: ").append(c.sourceUrl);
+        return message.toString();
     }
 
     private void play(Channel c) {
@@ -258,8 +318,13 @@ public class MainActivity extends Activity {
             for (Channel x : list) {
                 JSONObject o = new JSONObject();
                 o.put("name",x.name); o.put("url",x.url); o.put("logo",x.logo); o.put("group",x.group);
-                o.put("kind",x.kind); o.put("source",x.source); o.put("year",x.year); o.put("rating",x.rating);
-                o.put("plot",x.plot); o.put("license",x.license); o.put("tier",x.tier); arr.put(o);
+                o.put("kind",x.kind); o.put("source",x.source); o.put("sourceUrl",x.sourceUrl);
+                o.put("year",x.year); o.put("rating",x.rating); o.put("plot",x.plot);
+                o.put("license",x.license); o.put("tier",x.tier);
+                JSONObject headers = new JSONObject();
+                for (Map.Entry<String, String> entry : x.headers.entrySet()) headers.put(entry.getKey(), entry.getValue());
+                o.put("headers", headers);
+                arr.put(o);
             }
         } catch (Exception ignored) {}
         getSharedPreferences("murga", MODE_PRIVATE).edit().putString("favorites",arr.toString()).apply();
@@ -281,8 +346,16 @@ public class MainActivity extends Activity {
                 JSONObject o=a.getJSONObject(i); Channel c=new Channel();
                 c.name=o.optString("name"); c.url=o.optString("url"); c.logo=o.optString("logo");
                 c.group=o.optString("group"); c.kind=o.optString("kind"); c.source=o.optString("source");
-                c.year=o.optString("year"); c.rating=o.optString("rating"); c.plot=o.optString("plot");
-                c.license=o.optString("license","Sin declarar"); c.tier=o.optString("tier");
+                c.sourceUrl=o.optString("sourceUrl"); c.year=o.optString("year"); c.rating=o.optString("rating");
+                c.plot=o.optString("plot"); c.license=o.optString("license","Sin declarar"); c.tier=o.optString("tier");
+                JSONObject headers = o.optJSONObject("headers");
+                if (headers != null) {
+                    java.util.Iterator<String> keys = headers.keys();
+                    while (keys.hasNext()) {
+                        String key = keys.next();
+                        c.headers.put(key, headers.optString(key));
+                    }
+                }
                 list.add(c);
             }
         } catch (Exception ignored) {}
@@ -299,8 +372,10 @@ public class MainActivity extends Activity {
             card.setPadding(dp(14),dp(12),dp(14),dp(12));
             card.setFocusable(true); card.setClickable(true);
             card.setBackground(round(PANEL,14));
-            TextView logo = text("▶",28,0xFFB9A4FF,true); logo.setGravity(Gravity.CENTER);
-            card.addView(logo,new LinearLayout.LayoutParams(-1,dp(52)));
+            ImageView logo = new ImageView(MainActivity.this);
+            logo.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            logo.setBackground(round(PANEL, 10));
+            card.addView(logo,new LinearLayout.LayoutParams(-1,dp(86)));
             TextView title = text("",15,Color.WHITE,true);
             title.setMaxLines(2);
             card.addView(title,new LinearLayout.LayoutParams(-1,dp(42)));
@@ -311,11 +386,16 @@ public class MainActivity extends Activity {
         }
         @Override public void onBindViewHolder(ChannelHolder h,int position) {
             Channel c=shown.get(position);
-            h.title.setText(c.name);
-            String detail = !c.year.isEmpty() ? c.year : c.group;
+            h.title.setText(selectedSection == 3 && !c.group.isEmpty() ? c.group : c.name);
+            String detail;
+            if (selectedSection == 3) {
+                detail = countEpisodes(c) + " episodios";
+            } else {
+                detail = !c.year.isEmpty() ? c.year : c.group;
+            }
             if (!c.source.isEmpty()) detail += (detail.isEmpty()?"":" · ") + c.source;
             h.sub.setText(detail);
-            h.logo.setText(c.isVod() ? "▶" : "▣");
+            thumbnailLoader.load(c.logo, h.logo, c.isVod());
             h.itemView.setOnClickListener(v -> onItem(c));
             h.itemView.setOnLongClickListener(v -> { toggleFavorite(c); return true; });
             h.itemView.setOnFocusChangeListener((v,focused) -> {
@@ -337,8 +417,9 @@ public class MainActivity extends Activity {
     }
 
     private static class ChannelHolder extends RecyclerView.ViewHolder {
-        final TextView title,sub,logo;
-        ChannelHolder(View v,TextView t,TextView s,TextView l){super(v);title=t;sub=s;logo=l;}
+        final TextView title,sub;
+        final ImageView logo;
+        ChannelHolder(View v,TextView t,TextView s,ImageView l){super(v);title=t;sub=s;logo=l;}
     }
 
     private Button button(String label) {
@@ -362,7 +443,26 @@ public class MainActivity extends Activity {
     @Override protected void onDestroy() {
         if (player != null) { player.release(); player = null; }
         if (repository != null) repository.shutdown();
+        if (archiveMetadata != null) archiveMetadata.shutdown();
+        if (thumbnailLoader != null) thumbnailLoader.shutdown();
         super.onDestroy();
+    }
+
+    private List<Channel> seriesGroups(List<Channel> episodes) {
+        LinkedHashMap<String, Channel> groups = new LinkedHashMap<>();
+        for (Channel episode : episodes) {
+            String group = episode.group == null ? "" : episode.group.trim();
+            String key = group.isEmpty() ? "single:" + episode.url : "group:" + group.toLowerCase(Locale.ROOT);
+            groups.putIfAbsent(key, episode);
+        }
+        return new ArrayList<>(groups.values());
+    }
+
+    private int countEpisodes(Channel series) {
+        if (series.group == null || series.group.trim().isEmpty()) return 1;
+        int count = 0;
+        for (Channel episode : current) if (series.group.equals(episode.group)) count++;
+        return Math.max(1, count);
     }
 
     private int dp(float value){return (int)(value*getResources().getDisplayMetrics().density+0.5f);}
