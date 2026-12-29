@@ -213,8 +213,12 @@ public class MainActivity extends Activity {
         playerView.setControllerAutoShow(true);
         playerView.setBackgroundColor(Color.BLACK);
         setContentView(playerView);
+        java.util.HashMap<String, String> requestHeaders = new java.util.HashMap<>();
+        requestHeaders.put("User-Agent", "MURGA-TV/1.0.1 (Android TV)");
+        requestHeaders.putAll(c.headers);
         DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
-                .setUserAgent("MURGA-TV/1.0 (Android TV)")
+                .setUserAgent(requestHeaders.get("User-Agent"))
+                .setDefaultRequestProperties(requestHeaders)
                 .setAllowCrossProtocolRedirects(true)
                 .setConnectTimeoutMs(15000)
                 .setReadTimeoutMs(25000);
@@ -355,5 +359,11 @@ public class MainActivity extends Activity {
     private GradientDrawable round(int color,int radius) {
         GradientDrawable d=new GradientDrawable(); d.setColor(color); d.setCornerRadius(dp(radius)); return d;
     }
+    @Override protected void onDestroy() {
+        if (player != null) { player.release(); player = null; }
+        if (repository != null) repository.shutdown();
+        super.onDestroy();
+    }
+
     private int dp(float value){return (int)(value*getResources().getDisplayMetrics().density+0.5f);}
 }
