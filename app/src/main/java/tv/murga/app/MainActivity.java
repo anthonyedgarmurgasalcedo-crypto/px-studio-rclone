@@ -70,6 +70,8 @@ public class MainActivity extends Activity {
     private boolean inPlayer = false;
     private PhoneRemoteServer phoneRemote;
     private String currentPlayingName = "";
+    private boolean adProtectionEnabled = true;
+    private Button adProtectionButton;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -99,6 +101,9 @@ public class MainActivity extends Activity {
         header.addView(brand, new LinearLayout.LayoutParams(0, dp(54), 1));
         TextView tagline = text("TELEVISIÓN ABIERTA · CATÁLOGOS GRATUITOS", 12, 0xFF9CA3B8, true);
         header.addView(tagline);
+        adProtectionButton = button(adProtectionLabel());
+        adProtectionButton.setOnClickListener(v -> showAdProtectionDialog());
+        header.addView(adProtectionButton, new LinearLayout.LayoutParams(dp(190), dp(48)));
         Button refresh = button("ACTUALIZAR");
         refresh.setOnClickListener(v -> refreshCurrent());
         header.addView(refresh, new LinearLayout.LayoutParams(dp(135), dp(48)));
@@ -348,7 +353,7 @@ public class MainActivity extends Activity {
         playerView.setControllerAutoShow(true);
         playerView.setBackgroundColor(Color.BLACK);
         setContentView(playerView);
-        player = MediaPlayerFactory.create(this, c.headers);
+        player = MediaPlayerFactory.create(this, c.headers, adProtectionEnabled);
         playerView.setPlayer(player);
         final boolean[] errorDialogVisible = {false};
         player.addListener(new Player.Listener() {
@@ -607,6 +612,33 @@ public class MainActivity extends Activity {
                     catch (Exception e) { Toast.makeText(this, "No hay una aplicación compatible para abrir este enlace.", Toast.LENGTH_LONG).show(); }
                 })
                 .setNegativeButton("VOLVER", null)
+                .show();
+    }
+
+    private String adProtectionLabel() {
+        return "ANTI-ANUNCIOS: " + (adProtectionEnabled ? "ON" : "OFF");
+    }
+
+    private void showAdProtectionDialog() {
+        String explanation = "Estado: " + (adProtectionEnabled ? "ACTIVADA" : "DESACTIVADA") +
+                "\\n\\nProtege únicamente el reproductor interno de MURGA TV contra solicitudes dirigidas a dominios publicitarios conocidos. La lista de dominios se actualiza desde AdGuard DNS Filter cuando hay conexión." +
+                "\\n\\nNo utiliza VPN ni cambia el DNS del televisor. No afecta a otras aplicaciones." +
+                "\\n\\nNo puede retirar anuncios insertados dentro del mismo flujo de vídeo ni los anuncios de YouTube o de páginas externas. Si un canal legítimo deja de reproducir, desactiva el filtro y vuelve a abrirlo." +
+                "\\n\\nEl cambio se aplica al iniciar el siguiente canal.";
+        new AlertDialog.Builder(this)
+                .setTitle("PROTECCIÓN DE ANUNCIOS")
+                .setMessage(explanation)
+                .setPositiveButton(adProtectionEnabled ? "DESACTIVAR" : "ACTIVAR", (dialog, which) -> {
+                    adProtectionEnabled = !adProtectionEnabled;
+                    AdBlocker.setEnabled(this, adProtectionEnabled);
+                    adProtectionButton.setText(adProtectionLabel());
+                    if (adProtectionEnabled) AdBlocker.initialize(this);
+                    Toast.makeText(this,
+                            adProtectionEnabled ? "Protección activada para el próximo canal."
+                                    : "Protección desactivada para el próximo canal.",
+                            Toast.LENGTH_LONG).show();
+                })
+                .setNegativeButton("CERRAR", null)
                 .show();
     }
 
