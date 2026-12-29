@@ -1,33 +1,60 @@
 # MURGA TV — Android TV
 
-Aplicación Android nativa para televisores Android TV, preparada para Android 9 / API 28 (Sony Bravia XBR-55X805G). Versión 1.0.4.
+Aplicación Android nativa para televisores Android TV, preparada para Android 9 / API 28 (incluida la Sony Bravia XBR-55X805G). Versión **1.1.0**.
 
-## Funciones
-- Navegación con mando D-pad; cuadrícula adaptada a la sección.
-- Banner de lanzamiento para Android TV.
-- TV en vivo global y catálogo de canales de Perú.
-- Películas y series desde catálogos públicos de terceros.
-- Reproductor Media3/ExoPlayer con soporte para HLS, DASH y archivos progresivos compatibles.
-- Lectura de cabeceras de stream M3U (User-Agent, Referer, Cookie y otras admitidas).
-- Caché persistente de catálogos con actualización automática y actualización manual.
-- Búsqueda, favoritos y miniaturas remotas.
-- Lectura de año, calificación, sinopsis y licencia declarados en M3U.
-- Sección **Kids** con accesos a páginas/canales oficiales de Plim Plim, Aprende Peque con Isa, Kids Roma Show y Blippi.
-- **Control desde iPhone:** el televisor sirve una página web local en la misma Wi-Fi. Se empareja con un PIN temporal de 6 dígitos; permite cambiar sección, buscar/seleccionar canales, reproducir, pausar, reanudar, detener y ajustar volumen.
+## Secciones y catálogo ampliado
 
-## Importante sobre Kids y los anuncios
-MURGA TV no descarga, copia ni vuelve a publicar los episodios de esos titulares: abre sus canales o páginas oficiales. Un enlace a YouTube puede mostrar publicidad en una cuenta gratuita; algunos servicios pueden requerir suscripción. La aplicación no elimina ni bloquea anuncios y no etiqueta estos accesos como “sin anuncios”. La disponibilidad de cada emisor puede variar por país y plataforma. No se integran streams infantiles de terceros sin fuente legítima y estable.
+- **TV EN VIVO:** Nexonic Verified, Nexonic Global, IPTV-org y Free-TV.
+- **LATINOAMÉRICA:** catálogo en español más listas por país de Argentina, Bolivia, Brasil, Chile, Colombia, Ecuador, México, Perú, Uruguay y Venezuela.
+- **PERÚ:** listas específicas de Perú de Nexonic e IPTV-org.
+- **NOTICIAS, DEPORTES, DOCUMENTALES y MÚSICA:** feeds propios en español y/o verificados de Nexonic.
+- **PELÍCULAS y SERIES:** catálogos VOD de Nexonic señalados como cine/series de dominio público o con licencias abiertas.
+- **KIDS 🌈:** M3U infantiles, familiares, educación y animación; además, accesos destacados a las páginas oficiales de Plim Plim, Aprende Peque con Isa, Daddy Roma/Kids Roma Show y Blippi & Meekah.
+- **FAVORITOS:** guardados localmente en el televisor.
 
-## Fuentes de catálogos
-- Nexonic IPTV: https://github.com/nexonic-technologies/nexonic-iptv — listas globales, Perú y VOD.
-- IPTV-org: https://github.com/iptv-org/iptv — listas comunitarias globales y Perú.
+El catálogo se deduplica por URL de stream. Cada fuente se actualiza por separado, hasta cuatro en paralelo, y conserva su última copia válida si una URL de catálogo falla. Se muestra primero la caché para que cambiar de sección no deje la pantalla vacía durante la descarga. Las listas se actualizan automáticamente cada seis horas y también pueden actualizarse manualmente.
 
-MURGA TV no aloja ni retransmite los streams de estos catálogos. La disponibilidad puede cambiar, algunos enlaces pueden no responder y los derechos dependen del emisor. Una etiqueta de licencia en una lista no es por sí sola una autorización para redistribuir contenido.
+Los feeds cambian con el tiempo. Los recuentos publicados por los repositorios son orientativos y pueden incluir duplicados entre listas. La aplicación combina y deduplica URLs; **el número descargado no equivale al número de canales que reproducen correctamente en Perú**.
+
+## Reproducción
+
+- Media3 / ExoPlayer para HLS, DASH y archivos progresivos compatibles.
+- Reenvío de cabeceras M3U: User-Agent, Referer, Origin, Cookie y cabeceras adicionales admitidas.
+- Mensaje de error comprensible y acción para reintentar o volver a la lista.
+- Miniaturas remotas para canales que las proporcionan.
+- Navegación con mando D-pad, menú lateral desplazable, búsqueda por nombre, grupo, país, idioma y fuente.
+- Tarjetas específicas con arte visual para los accesos infantiles oficiales.
+
+Un canal puede aparecer en una lista y aun así no reproducir: el emisor puede cambiar la URL, restringir territorio, desconectar el stream o usar un formato no soportado. La app no promete disponibilidad permanente de canales externos.
+
+## Control desde iPhone
+
+El televisor sirve una página web local en el puerto 8765. En el TV abre **CONTROL MÓVIL**, usa el iPhone conectado a la misma Wi-Fi, abre la dirección que aparece en pantalla e introduce el PIN de seis dígitos. El mando permite cambiar entre las once secciones, buscar/seleccionar canales, pausar, continuar, detener y ajustar volumen. Los comandos se autentican con un token de emparejamiento; cinco intentos erróneos de PIN activan un bloqueo temporal.
+
+Este mando controla MURGA TV, no las aplicaciones externas abiertas por los accesos Kids.
+
+## Kids, publicidad y supervisión
+
+Los accesos de Plim Plim, Aprende Peque con Isa, Daddy Roma y Blippi apuntan a páginas/canales de sus titulares; la aplicación no copia ni aloja sus episodios. Los enlaces de YouTube pueden mostrar anuncios en cuentas gratuitas y algunos servicios pueden requerir una suscripción. MURGA TV **no bloquea anuncios y no etiqueta esos enlaces como “sin comerciales”**.
+
+Los feeds por categoría infantil/familiar son listas externas. Una etiqueta “Kids”, “Family” o “Education” no reemplaza la revisión del contenido por un adulto. Se recomienda supervisión adulta antes de dejar una emisión reproduciéndose.
+
+## Fuentes
+
+- Nexonic IPTV: https://github.com/nexonic-technologies/nexonic-iptv — listas por país, idioma y categoría, una lista de canales verificados y listas VOD; su proyecto declara comprobaciones automáticas de streams.
+- IPTV-org: https://github.com/iptv-org/iptv — base comunitaria de canales públicos, listas por país y por categorías/idioma.
+- Free-TV/IPTV: https://github.com/Free-TV/IPTV — el proyecto declara una política de calidad sobre cantidad y limita su lista a canales gratuitos proporcionados oficialmente.
+
+MURGA TV no aloja ni retransmite archivos de vídeo. El repositorio IPTV-org advierte que sus listas contienen URLs enviadas por usuarios y que no controla los destinos. La presencia de una URL, una lista pública o un campo \`license\` no concede por sí sola permiso para redistribuir una señal; los derechos y restricciones territoriales siguen dependiendo de cada emisor.
 
 ## EPG
-No se incluye una guía de programación inventada. La integración EPG deberá esperar una fuente XMLTV con cobertura de Perú que pueda verificarse.
 
-## Pruebas
-GitHub Actions compila con Java 17, Gradle 8.9 y Android SDK 35, ejecuta pruebas unitarias, verifica los metadatos del APK y arranca un emulador Android 9/API28. Las pruebas instrumentadas de Media3 esperan el primer fotograma real de una muestra pública HLS y un MP4 progresivo. Esas pruebas validan el motor de reproducción sobre Android 9; **no certifican todos los enlaces de IPTV de terceros ni sustituyen una prueba física en el Sony Bravia**.
+No se incluye una guía de programación inventada. La integración EPG queda pendiente de una fuente XMLTV fiable con cobertura útil para Perú y sin claves o suscripciones de pago.
 
-El APK de CI se firma en modo debug. Antes de una publicación estable y actualizable es necesario usar una clave de firma permanente protegida fuera del repositorio.
+## Pruebas y límites
+
+GitHub Actions usa Java 17, Gradle 8.9 y Android SDK 35, ejecuta pruebas unitarias, verifica \`applicationId\`, \`minSdk 23\` y \`targetSdk 28\`, y arranca un emulador Android 9 / API 28 con imagen Google APIs. Las pruebas instrumentadas comprueban el primer fotograma de muestras públicas HLS, DASH y MP4, además del emparejamiento y las órdenes básicas del mando local.
+
+Las pruebas con muestras técnicas validan el motor Media3, no todos los streams del catálogo ni la recepción real de canales de Perú. **La certificación final de la Sony Bravia XBR-55X805G requiere probar el APK en el televisor físico y comprobar los streams que realmente ves desde tu red.**
+
+El APK de CI se firma en modo debug. Antes de una publicación estable y actualizable hace falta una clave de firma permanente protegida fuera del repositorio.
