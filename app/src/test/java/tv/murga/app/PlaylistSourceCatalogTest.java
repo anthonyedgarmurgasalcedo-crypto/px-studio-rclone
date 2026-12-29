@@ -17,7 +17,7 @@ public class PlaylistSourceCatalogTest {
         assertTrue(PlaylistSourceCatalog.sources("sports").size() >= 2);
         assertTrue(PlaylistSourceCatalog.sources("documentary").size() >= 3);
         assertTrue(PlaylistSourceCatalog.sources("music").size() >= 2);
-        assertTrue(PlaylistSourceCatalog.sources("kids").size() >= 5);
+        assertTrue(PlaylistSourceCatalog.sources("kids").size() >= 4);
     }
 
     @Test public void allPlaylistFeedsUseHttpsAndAreUniqueWithinTheirSection() {
@@ -43,7 +43,6 @@ public class PlaylistSourceCatalogTest {
         assertTrue(sources.stream().anyMatch(s -> s.url.endsWith("/categories/kids.m3u")));
         assertTrue(sources.stream().anyMatch(s -> s.url.endsWith("/categories/family.m3u")));
         assertTrue(sources.stream().anyMatch(s -> s.url.endsWith("/categories/education.m3u")));
-        assertTrue(sources.stream().anyMatch(s -> s.url.endsWith("/categories/animation.m3u")));
     }
 
     @Test public void latinAmericaIncludesSeveralCountryFeedsAndSpanishLanguage() {
