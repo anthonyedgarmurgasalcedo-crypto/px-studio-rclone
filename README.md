@@ -27,6 +27,14 @@ Los feeds cambian con el tiempo. Los recuentos publicados por los repositorios s
 
 Un canal puede aparecer en una lista y aun así no reproducir: el emisor puede cambiar la URL, restringir territorio, desconectar el stream o usar un formato no soportado. La app no promete disponibilidad permanente de canales externos.
 
+## Protección publicitaria en MURGA TV 1.2.0
+
+La aplicación incorpora un control **ANTI-ANUNCIOS: ON/OFF** para el reproductor interno. Al estar activado, Media3 consulta una lista de dominios publicitarios conocidos antes de abrir cada solicitud HTTP/HTTPS de manifiestos y segmentos. Incluye una pequeña lista local inicial y actualiza en segundo plano reglas de dominios simples desde el [AdGuard DNS Filter](https://github.com/AdguardTeam/AdGuardSDNSFilter), conservando la última lista válida si la descarga falla. Solo se interpretan reglas de bloqueo de dominio completo; no se ejecutan filtros CSS, scripts, expresiones regulares ni reglas cosméticas.
+
+**Alcance y límites:** funciona solo en la reproducción interna de MURGA TV. No instala VPN, no cambia DNS del televisor ni filtra el resto de aplicaciones. No puede eliminar anuncios insertados en el mismo flujo o segmento del canal (publicidad server-side), y no modifica YouTube ni los enlaces Kids que se abren fuera de MURGA TV. Un canal puede depender legítimamente de un dominio compartido incluido en la lista; por eso se puede desactivar desde el botón de la cabecera y volver a abrir el canal. El ajuste queda guardado en el televisor y se aplica a la siguiente reproducción.
+
+El filtro de AdGuard se descarga como datos desde el proyecto upstream; no se empaqueta una copia de su lista dentro del APK. La compatibilidad exacta de la lista y los falsos positivos dependen de sus mantenedores y de los dominios de cada emisor. La lista de dominios por sí sola no puede distinguir un anuncio de un segmento legítimo servido desde el mismo host.
+
 ## Control desde iPhone
 
 El televisor sirve una página web local en el puerto 8765. En el TV abre **CONTROL MÓVIL**, usa el iPhone conectado a la misma Wi-Fi, abre la dirección que aparece en pantalla e introduce el PIN de seis dígitos. El mando permite cambiar entre las once secciones, buscar/seleccionar canales, pausar, continuar, detener y ajustar volumen. Los comandos se autentican con un token de emparejamiento; cinco intentos erróneos de PIN activan un bloqueo temporal.
@@ -35,7 +43,7 @@ Este mando controla MURGA TV, no las aplicaciones externas abiertas por los acce
 
 ## Kids, publicidad y supervisión
 
-Los accesos de Plim Plim, Aprende Peque con Isa, Daddy Roma y Blippi apuntan a páginas/canales de sus titulares; la aplicación no copia ni aloja sus episodios. Los enlaces de YouTube pueden mostrar anuncios en cuentas gratuitas y algunos servicios pueden requerir una suscripción. MURGA TV **no bloquea anuncios y no etiqueta esos enlaces como “sin comerciales”**.
+Los accesos de Plim Plim, Aprende Peque con Isa, Daddy Roma y Blippi apuntan a páginas/canales de sus titulares; la aplicación no copia ni aloja sus episodios. Los enlaces de YouTube pueden mostrar anuncios en cuentas gratuitas y algunos servicios pueden requerir una suscripción. La protección publicitaria descrita arriba no afecta estos enlaces externos: MURGA TV no bloquea los anuncios de YouTube ni de páginas o aplicaciones ajenas.
 
 Los feeds por categoría infantil/familiar son listas externas. Una etiqueta “Kids”, “Family” o “Education” no reemplaza la revisión del contenido por un adulto. Se recomienda supervisión adulta antes de dejar una emisión reproduciéndose.
 
