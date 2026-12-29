@@ -22,6 +22,7 @@ import android.widget.LinearLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.widget.ScrollView;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
@@ -44,14 +45,15 @@ public class MainActivity extends Activity {
     private static final int BG = Color.rgb(8, 11, 20);
     private static final int PANEL = Color.rgb(20, 25, 42);
     private static final int PURPLE = Color.rgb(124, 92, 220);
-    private static final String[] LABELS = {"TV EN VIVO", "PERÚ", "PELÍCULAS", "SERIES", "KIDS 🌈", "FAVORITOS"};
-    private static final String[] SECTIONS = {"live", "peru", "movies", "series", "kids", "favorites"};
+    private static final String[] LABELS = {"TV EN VIVO", "LATINOAMÉRICA", "PERÚ", "NOTICIAS", "DEPORTES", "PELÍCULAS", "SERIES", "DOCUMENTALES", "MÚSICA", "KIDS 🌈", "FAVORITOS"};
+    private static final String[] SECTIONS = {"live", "latam", "peru", "news", "sports", "movies", "series", "documentary", "music", "kids", "favorites"};
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private CatalogRepository repository;
     private ArchiveMetadataRepository archiveMetadata;
     private ThumbnailLoader thumbnailLoader;
     private LinearLayout root, nav;
+    private ScrollView navScroll;
     private RecyclerView grid;
     private TextView status, pageTitle;
     private EditText search;
@@ -106,10 +108,14 @@ public class MainActivity extends Activity {
         bodyLp.topMargin = dp(10);
         root.addView(body, bodyLp);
 
+        navScroll = new ScrollView(this);
+        navScroll.setFillViewport(true);
+        navScroll.setVerticalScrollBarEnabled(false);
         nav = new LinearLayout(this);
         nav.setOrientation(LinearLayout.VERTICAL);
         nav.setPadding(dp(6), dp(8), dp(10), dp(8));
-        body.addView(nav, new LinearLayout.LayoutParams(dp(205), -1));
+        navScroll.addView(nav, new ScrollView.LayoutParams(-1, -2));
+        body.addView(navScroll, new LinearLayout.LayoutParams(dp(205), -1));
 
         LinearLayout mainPanel = new LinearLayout(this);
         mainPanel.setOrientation(LinearLayout.VERTICAL);
@@ -178,7 +184,7 @@ public class MainActivity extends Activity {
         selectedSection = index;
         if (search != null) search.setText("");
         pageTitle.setText(LABELS[index]);
-        if (grid != null) grid.setLayoutManager(new GridLayoutManager(this, index == 4 ? 2 : 3));
+        if (grid != null) grid.setLayoutManager(new GridLayoutManager(this, 3));
         for (int i=0; i<nav.getChildCount(); i++) {
             Button b=(Button)nav.getChildAt(i);
             b.setBackground(round(i==index ? PURPLE : PANEL, 12));
@@ -187,22 +193,8 @@ public class MainActivity extends Activity {
             current = readFavorites();
             adapter.setItems(current);
             status.setText(current.size() + " favoritos guardados en este televisor");
-        } else if ("kids".equals(SECTIONS[index])) {
-            current = KidsCatalog.build();
-            adapter.setItems(current);
-            status.setText("Accesos oficiales infantiles · algunos servicios pueden mostrar anuncios");
         } else {
-            current = new ArrayList<>();
-            adapter.setItems(current);
-            status.setText("Cargando catálogo guardado…");
-            final String section = SECTIONS[index];
-            repository.refresh(section, false, (items, failed) -> main.post(() -> {
-                if (isFinishing() || isDestroyed() || !section.equals(SECTIONS[selectedSection])) return;
-                current = items;
-                adapter.setItems("series".equals(section) ? seriesGroups(items) : current);
-                status.setText(items.size() + " elementos · " + failed + " fuentes no disponibles");
-                if (items.isEmpty()) status.setText("No se recibió catálogo. Comprueba la conexión o pulsa ACTUALIZAR.");
-            }));
+            loadCatalogSection(SECTIONS[index], false);
         }
         if (focusNav && nav.getChildCount() > index) nav.getChildAt(index).requestFocus();
     }
@@ -216,22 +208,53 @@ public class MainActivity extends Activity {
     }
 
     private void refreshCurrent() {
-        if ("favorites".equals(SECTIONS[selectedSection])) {
-            current = readFavorites(); adapter.setItems(current);
-            status.setText(current.size() + " favoritos guardados");
-        } else if ("kids".equals(SECTIONS[selectedSection])) {
-            current = KidsCatalog.build(); adapter.setItems(current);
-            status.setText("Accesos oficiales infantiles · algunos servicios pueden mostrar anuncios");
-        } else {
-            status.setText("Actualizando fuentes…");
-            final String section = SECTIONS[selectedSection];
-            repository.refresh(section, true, (items, failed) -> main.post(() -> {
-                if (isFinishing() || isDestroyed() || !section.equals(SECTIONS[selectedSection])) return;
-                current = items;
-                adapter.setItems("series".equals(section) ? seriesGroups(items) : items);
-                status.setText(items.size() + " elementos · " + failed + " fuentes no disponibles");
-            }));
+        String section = SECTIONS[selectedSection];
+        if ("favorites".equals(section)) {
+            current = readFavorites();
+            adapter.setItems(current);
+            status.setText(current.size() + " favoritos guardados en este televisor");
+            return;
         }
+        loadCatalogSection(section, true);
+    }
+
+    private void loadCatalogSection(String section, boolean force) {
+        List<Channel> cached = repository.cached(section);
+        current = prepareSectionItems(section, cached);
+        adapter.setItems("series".equals(section) ? seriesGroups(current) : current);
+        status.setText(catalogStatus(section, current.size(), 0, !cached.isEmpty(), false));
+
+        repository.refresh(section, force, (items, failed) -> main.post(() -> {
+            if (isFinishing() || isDestroyed() || !section.equals(SECTIONS[selectedSection])) return;
+            current = prepareSectionItems(section, items);
+            adapter.setItems("series".equals(section) ? seriesGroups(current) : current);
+            status.setText(catalogStatus(section, current.size(), failed, false, true));
+        }));
+    }
+
+    private List<Channel> prepareSectionItems(String section, List<Channel> items) {
+        if (!"kids".equals(section)) return new ArrayList<>(items);
+        ArrayList<Channel> merged = new ArrayList<>(items);
+        java.util.HashSet<String> urls = new java.util.HashSet<>();
+        for (Channel channel : merged) urls.add(channel.url);
+        for (Channel official : KidsCatalog.build()) {
+            if (urls.add(official.url)) merged.add(official);
+        }
+        return merged;
+    }
+
+    private String catalogStatus(String section, int count, int failed, boolean cached, boolean refreshed) {
+        String label = "kids".equals(section)
+                ? "canales infantiles y accesos oficiales"
+                : "latam".equals(section) ? "canales de Latinoamérica y en español"
+                : "catálogo";
+        StringBuilder value = new StringBuilder();
+        value.append(count).append(" canales · ").append(label);
+        if (cached && !refreshed) value.append(" · mostrando caché mientras actualiza");
+        if (failed > 0) value.append(" · ").append(failed).append(" fuentes no disponibles");
+        if (count == 0) value.append(" · sin resultados: comprueba internet o actualiza");
+        if ("kids".equals(section)) value.append(" · supervisión adulta recomendada; los emisores pueden mostrar anuncios");
+        return value.toString();
     }
 
     private void onItem(Channel c) {
@@ -239,11 +262,11 @@ public class MainActivity extends Activity {
             openKidsItem(c);
             return;
         }
-        if (selectedSection == 3) {
+        if ("series".equals(SECTIONS[selectedSection])) {
             showSeriesEpisodes(c);
             return;
         }
-        boolean vod = c.isVod() || selectedSection == 2;
+        boolean vod = c.isVod() || "movies".equals(SECTIONS[selectedSection]);
         if (!vod) { play(c); return; }
         showDetails(c);
     }
@@ -353,6 +376,7 @@ public class MainActivity extends Activity {
             for (Channel x : list) {
                 JSONObject o = new JSONObject();
                 o.put("name",x.name); o.put("url",x.url); o.put("logo",x.logo); o.put("group",x.group);
+                o.put("country",x.country); o.put("language",x.language);
                 o.put("kind",x.kind); o.put("source",x.source); o.put("sourceUrl",x.sourceUrl);
                 o.put("year",x.year); o.put("rating",x.rating); o.put("plot",x.plot);
                 o.put("license",x.license); o.put("tier",x.tier);
@@ -364,7 +388,7 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) {}
         getSharedPreferences("murga", MODE_PRIVATE).edit().putString("favorites",arr.toString()).apply();
         Toast.makeText(this, removed ? "Favorito eliminado" : "Añadido a favoritos", Toast.LENGTH_SHORT).show();
-        if (selectedSection==5) { current=readFavorites(); adapter.setItems(current); }
+        if ("favorites".equals(SECTIONS[selectedSection])) { current=readFavorites(); adapter.setItems(current); }
     }
 
     private boolean isFavorite(Channel c) {
@@ -380,7 +404,8 @@ public class MainActivity extends Activity {
             for (int i=0;i<a.length();i++) {
                 JSONObject o=a.getJSONObject(i); Channel c=new Channel();
                 c.name=o.optString("name"); c.url=o.optString("url"); c.logo=o.optString("logo");
-                c.group=o.optString("group"); c.kind=o.optString("kind"); c.source=o.optString("source");
+                c.group=o.optString("group"); c.country=o.optString("country"); c.language=o.optString("language");
+                c.kind=o.optString("kind"); c.source=o.optString("source");
                 c.sourceUrl=o.optString("sourceUrl"); c.year=o.optString("year"); c.rating=o.optString("rating");
                 c.plot=o.optString("plot"); c.license=o.optString("license","Sin declarar"); c.tier=o.optString("tier");
                 JSONObject headers = o.optJSONObject("headers");
@@ -421,9 +446,9 @@ public class MainActivity extends Activity {
         }
         @Override public void onBindViewHolder(ChannelHolder h,int position) {
             Channel c=shown.get(position);
-            h.title.setText(selectedSection == 3 && !c.group.isEmpty() ? c.group : c.name);
+            h.title.setText("series".equals(SECTIONS[selectedSection]) && !c.group.isEmpty() ? c.group : c.name);
             String detail;
-            if (selectedSection == 4) {
+            if ("kids_external".equals(c.kind)) {
                 detail = c.group + " · acceso oficial";
                 h.logo.setImageDrawable(null);
                 int color = c.group.contains("PRIMERAS") ? 0xFF8B78C8 :
@@ -433,8 +458,10 @@ public class MainActivity extends Activity {
                 h.logo.setBackground(round(color, 16));
                 h.logo.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(112)));
             } else {
-                if (selectedSection == 3) detail = countEpisodes(c) + " episodios";
+                if ("series".equals(SECTIONS[selectedSection])) detail = countEpisodes(c) + " episodios";
                 else detail = !c.year.isEmpty() ? c.year : c.group;
+                if (!c.country.isEmpty()) detail += (detail.isEmpty()?"":" · ") + c.country;
+                if (!c.language.isEmpty()) detail += (detail.isEmpty()?"":" · ") + c.language;
                 if (!c.source.isEmpty()) detail += (detail.isEmpty()?"":" · ") + c.source;
                 h.logo.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(86)));
                 h.logo.setBackground(round(PANEL, 10));
@@ -446,7 +473,7 @@ public class MainActivity extends Activity {
                 if (event.getAction() == KeyEvent.ACTION_DOWN &&
                         keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
                     int adapterPosition = h.getBindingAdapterPosition();
-                    if (adapterPosition >= 0 && adapterPosition % (selectedSection == 4 ? 2 : 3) == 0 &&
+                    if (adapterPosition >= 0 && adapterPosition % 3 == 0 &&
                             selectedSection < nav.getChildCount()) {
                         nav.getChildAt(selectedSection).requestFocus();
                         return true;
@@ -468,7 +495,8 @@ public class MainActivity extends Activity {
             String needle=q==null?"":q.trim().toLowerCase(Locale.ROOT);
             shown.clear();
             for(Channel c:all) if(needle.isEmpty() || c.name.toLowerCase(Locale.ROOT).contains(needle) ||
-                    c.group.toLowerCase(Locale.ROOT).contains(needle) || c.country.toLowerCase(Locale.ROOT).contains(needle)) shown.add(c);
+                    c.group.toLowerCase(Locale.ROOT).contains(needle) || c.country.toLowerCase(Locale.ROOT).contains(needle) ||
+                    c.language.toLowerCase(Locale.ROOT).contains(needle) || c.source.toLowerCase(Locale.ROOT).contains(needle)) shown.add(c);
             notifyDataSetChanged();
         }
     }
@@ -614,7 +642,7 @@ public class MainActivity extends Activity {
     }
 
     private List<Channel> visibleRemoteItems() {
-        return selectedSection == 3 ? seriesGroups(current) : new ArrayList<>(current);
+        return "series".equals(SECTIONS[selectedSection]) ? seriesGroups(current) : new ArrayList<>(current);
     }
 
     private void handleRemoteCommand(JSONObject command) {
