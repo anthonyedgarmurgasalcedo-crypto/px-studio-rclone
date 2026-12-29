@@ -49,6 +49,8 @@ public class PlaylistSourceCatalogTest {
     @Test public void latinAmericaIncludesSeveralCountryFeedsAndSpanishLanguage() {
         List<PlaylistSourceCatalog.Source> sources = PlaylistSourceCatalog.sources("latam");
         assertTrue(sources.stream().anyMatch(s -> s.url.endsWith("/languages/es.m3u")));
+        assertTrue(sources.stream().anyMatch(s -> s.url.endsWith("/languages/spa.m3u")));
+        assertTrue(sources.stream().anyMatch(s -> s.url.endsWith("/regions/southam.m3u")));
         assertTrue(sources.stream().anyMatch(s -> s.url.endsWith("/countries/ar.m3u")));
         assertTrue(sources.stream().anyMatch(s -> s.url.endsWith("/countries/mx.m3u")));
         assertTrue(sources.stream().anyMatch(s -> s.url.endsWith("/countries/pe.m3u")));
