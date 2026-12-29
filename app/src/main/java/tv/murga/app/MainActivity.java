@@ -154,9 +154,9 @@ public class MainActivity extends Activity {
             Button b = button(LABELS[i]);
             b.setGravity(Gravity.CENTER_VERTICAL);
             b.setOnClickListener(v -> showSection(index, true));
-            b.setOnKeyListener((v, event) -> {
+            b.setOnKeyListener((v, keyCode, event) -> {
                 if (event.getAction() == KeyEvent.ACTION_DOWN &&
-                        event.getKeyCode() == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                        keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
                     focusFirstCard();
                     return true;
                 }
@@ -442,11 +442,12 @@ public class MainActivity extends Activity {
             }
             h.sub.setText(detail);
             h.itemView.setOnClickListener(v -> onItem(c));
-            h.itemView.setOnKeyListener((v, event) -> {
+            h.itemView.setOnKeyListener((v, keyCode, event) -> {
                 if (event.getAction() == KeyEvent.ACTION_DOWN &&
-                        event.getKeyCode() == KeyEvent.KEYCODE_DPAD_LEFT) {
-                    int position = h.getBindingAdapterPosition();
-                    if (position >= 0 && position % (selectedSection == 4 ? 2 : 3) == 0 && selectedSection < nav.getChildCount()) {
+                        keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
+                    int adapterPosition = h.getBindingAdapterPosition();
+                    if (adapterPosition >= 0 && adapterPosition % (selectedSection == 4 ? 2 : 3) == 0 &&
+                            selectedSection < nav.getChildCount()) {
                         nav.getChildAt(selectedSection).requestFocus();
                         return true;
                     }
