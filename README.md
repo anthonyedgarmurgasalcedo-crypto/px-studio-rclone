@@ -1,30 +1,33 @@
 # MURGA TV — Android TV
 
-Aplicación Android nativa para televisores Android TV, diseñada para Android 9 / API 28 (Sony Bravia XBR-55X805G). Versión 1.0.3.
+Aplicación Android nativa para televisores Android TV, preparada para Android 9 / API 28 (Sony Bravia XBR-55X805G). Versión 1.0.4.
 
 ## Funciones
-- Navegación horizontal mediante mando D-pad, con retorno entre menú lateral y cuadrícula.\n- Banner horizontal para el lanzador Android TV.
+- Navegación con mando D-pad; cuadrícula adaptada a la sección.
+- Banner de lanzamiento para Android TV.
 - TV en vivo global y catálogo de canales de Perú.
-- Películas y series de catálogos VOD gratuitos.
-- Reproductor Media3/ExoPlayer: HLS, DASH y archivos progresivos compatibles.
-- Cabeceras HTTP de stream M3U (User-Agent, Referer, Cookie y otras admitidas).
-- Caché persistente de catálogos y actualización automática con ventana de seis horas.
-- Búsqueda, favoritos y conservación de cabeceras al guardar favoritos.
-- Lectura de año, calificación, sinopsis, nivel y licencia declarados en M3U.
-- Fichas extendidas para recursos de Internet Archive (descripción, autoría, fecha, temas y licencia cuando están disponibles).
-- Miniaturas y carátulas remotas cuando la lista ofrece una URL de imagen.
-- Agrupación de episodios por serie a partir de group-title.
+- Películas y series desde catálogos públicos de terceros.
+- Reproductor Media3/ExoPlayer con soporte para HLS, DASH y archivos progresivos compatibles.
+- Lectura de cabeceras de stream M3U (User-Agent, Referer, Cookie y otras admitidas).
+- Caché persistente de catálogos con actualización automática y actualización manual.
+- Búsqueda, favoritos y miniaturas remotas.
+- Lectura de año, calificación, sinopsis y licencia declarados en M3U.
+- Sección **Kids** con accesos a páginas/canales oficiales de Plim Plim, Aprende Peque con Isa, Kids Roma Show y Blippi.
+- **Control desde iPhone:** el televisor sirve una página web local en la misma Wi-Fi. Se empareja con un PIN temporal de 6 dígitos; permite cambiar sección, buscar/seleccionar canales, reproducir, pausar, reanudar, detener y ajustar volumen.
 
-## Fuentes
-- Nexonic IPTV: https://github.com/nexonic-technologies/nexonic-iptv — listas globales, Perú y VOD de Internet Archive.
+## Importante sobre Kids y los anuncios
+MURGA TV no descarga, copia ni vuelve a publicar los episodios de esos titulares: abre sus canales o páginas oficiales. Un enlace a YouTube puede mostrar publicidad en una cuenta gratuita; algunos servicios pueden requerir suscripción. La aplicación no elimina ni bloquea anuncios y no etiqueta estos accesos como “sin anuncios”. La disponibilidad de cada emisor puede variar por país y plataforma. No se integran streams infantiles de terceros sin fuente legítima y estable.
+
+## Fuentes de catálogos
+- Nexonic IPTV: https://github.com/nexonic-technologies/nexonic-iptv — listas globales, Perú y VOD.
 - IPTV-org: https://github.com/iptv-org/iptv — listas comunitarias globales y Perú.
 
-MURGA TV no aloja ni retransmite streams. Las listas comunitarias contienen enlaces de terceros y su disponibilidad varía. Una etiqueta de licencia en una playlist no sustituye la verificación de derechos del material ni garantiza su disponibilidad en cada país. El usuario debe utilizar contenido cuya visualización esté autorizada.
+MURGA TV no aloja ni retransmite los streams de estos catálogos. La disponibilidad puede cambiar, algunos enlaces pueden no responder y los derechos dependen del emisor. Una etiqueta de licencia en una lista no es por sí sola una autorización para redistribuir contenido.
 
-## Guía de programación
-La integración EPG no está incluida aún. La lista pública de guías comunitarias consultada no mostraba una guía específica de Perú al 29 de diciembre de 2026; se añadirá cuando haya una fuente XMLTV verificable y con cobertura pertinente.
+## EPG
+No se incluye una guía de programación inventada. La integración EPG deberá esperar una fuente XMLTV con cobertura de Perú que pueda verificarse.
 
-## Construcción y pruebas
-GitHub Actions compila el APK con Java 17, Gradle 8.9 y Android SDK 35. Ejecuta pruebas unitarias, comprueba los metadatos del paquete y arranca la aplicación en un emulador Android 9 (API 28). Los artefactos de APK y los informes JUnit se publican por 30 días.
+## Pruebas
+GitHub Actions compila con Java 17, Gradle 8.9 y Android SDK 35, ejecuta pruebas unitarias, verifica los metadatos del APK y arranca un emulador Android 9/API28. Las pruebas instrumentadas de Media3 esperan el primer fotograma real de una muestra pública HLS y un MP4 progresivo. Esas pruebas validan el motor de reproducción sobre Android 9; **no certifican todos los enlaces de IPTV de terceros ni sustituyen una prueba física en el Sony Bravia**.
 
-La compilación de depuración usa firma de desarrollo. Antes de una publicación distribuible definitiva se requiere configurar una clave de firma propia y probar reproducción de streams reales en el Sony Bravia.
+El APK de CI se firma en modo debug. Antes de una publicación estable y actualizable es necesario usar una clave de firma permanente protegida fuera del repositorio.
