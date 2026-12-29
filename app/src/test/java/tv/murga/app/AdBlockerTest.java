@@ -13,6 +13,7 @@ public class AdBlockerTest {
                 "[Adblock Plus 2.0]",
                 "||ads.example.com^",
                 "||sub.tracker.example.net^$important",
+                "||conditional.example.org^$third-party",
                 "@@||allowed.example.org^",
                 "||path-only.example.com/banner.js",
                 "||wild*.example.com^",
@@ -22,6 +23,7 @@ public class AdBlockerTest {
         Set<String> hosts = AdBlocker.parseDomainRules(filter);
         assertTrue(hosts.contains("ads.example.com"));
         assertTrue(hosts.contains("sub.tracker.example.net"));
+        assertFalse(hosts.contains("conditional.example.org"));
         assertFalse(hosts.contains("allowed.example.org"));
         assertFalse(hosts.contains("path-only.example.com"));
         assertFalse(hosts.contains("singlelabel"));
