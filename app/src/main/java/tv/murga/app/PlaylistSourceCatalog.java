@@ -36,7 +36,8 @@ final class PlaylistSourceCatalog {
                 break;
             case "latam":
                 add(result, NEXONIC + "languages/es.m3u", "Nexonic · Español", "live");
-                add(result, IPTV_ORG_ES + "index.m3u", "IPTV-org · Canales en español", "live");
+                add(result, IPTV_ORG_ES + "languages/spa.m3u", "IPTV-org · Idioma español", "live");
+                add(result, IPTV_ORG_ES + "regions/southam.m3u", "IPTV-org · Sudamérica", "live");
                 country(result, "ar", "Argentina");
                 country(result, "bo", "Bolivia");
                 country(result, "br", "Brasil");
