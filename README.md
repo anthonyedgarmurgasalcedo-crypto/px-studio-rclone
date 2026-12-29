@@ -9,7 +9,7 @@ Aplicación Android nativa para televisores Android TV, preparada para Android 9
 - **PERÚ:** listas específicas de Perú de Nexonic e IPTV-org.
 - **NOTICIAS, DEPORTES, DOCUMENTALES y MÚSICA:** feeds propios en español y/o verificados de Nexonic.
 - **PELÍCULAS y SERIES:** catálogos VOD de Nexonic señalados como cine/series de dominio público o con licencias abiertas.
-- **KIDS 🌈:** M3U infantiles, familiares, educación y animación; además, accesos destacados a las páginas oficiales de Plim Plim, Aprende Peque con Isa, Daddy Roma/Kids Roma Show y Blippi & Meekah.
+- **KIDS 🌈:** M3U infantiles, familiares y educación; además, accesos destacados a las páginas oficiales de Plim Plim, Aprende Peque con Isa, Daddy Roma/Kids Roma Show y Blippi & Meekah.
 - **FAVORITOS:** guardados localmente en el televisor.
 
 El catálogo se deduplica por URL de stream. Cada fuente se actualiza por separado, hasta cuatro en paralelo, y conserva su última copia válida si una URL de catálogo falla. Se muestra primero la caché para que cambiar de sección no deje la pantalla vacía durante la descarga. Las listas se actualizan automáticamente cada seis horas y también pueden actualizarse manualmente.
