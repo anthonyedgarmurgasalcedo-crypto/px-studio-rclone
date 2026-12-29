@@ -622,10 +622,10 @@ public class MainActivity extends Activity {
 
     private void showAdProtectionDialog() {
         String explanation = "Estado: " + (adProtectionEnabled ? "ACTIVADA" : "DESACTIVADA") +
-                "\\n\\nProtege únicamente el reproductor interno de MURGA TV contra solicitudes dirigidas a dominios publicitarios conocidos. La lista de dominios se actualiza desde AdGuard DNS Filter cuando hay conexión." +
-                "\\n\\nNo utiliza VPN ni cambia el DNS del televisor. No afecta a otras aplicaciones." +
-                "\\n\\nNo puede retirar anuncios insertados dentro del mismo flujo de vídeo ni los anuncios de YouTube o de páginas externas. Si un canal legítimo deja de reproducir, desactiva el filtro y vuelve a abrirlo." +
-                "\\n\\nEl cambio se aplica al iniciar el siguiente canal.";
+                "\n\nProtege únicamente el reproductor interno de MURGA TV contra solicitudes dirigidas a dominios publicitarios conocidos. La lista de dominios se actualiza desde AdGuard DNS Filter cuando hay conexión." +
+                "\n\nNo utiliza VPN ni cambia el DNS del televisor. No afecta a otras aplicaciones." +
+                "\n\nNo puede retirar anuncios insertados dentro del mismo flujo de vídeo ni los anuncios de YouTube o de páginas externas. Si un canal legítimo deja de reproducir, desactiva el filtro y vuelve a abrirlo." +
+                "\n\nEl cambio se aplica al iniciar el siguiente canal.";
         new AlertDialog.Builder(this)
                 .setTitle("PROTECCIÓN DE ANUNCIOS")
                 .setMessage(explanation)
