@@ -29,7 +29,7 @@ public class CatalogRepository {
     private final File cacheDir;
     private final SharedPreferences preferences;
     private final ExecutorService refreshExecutor = Executors.newSingleThreadExecutor();
-    private final ExecutorService downloadExecutor = Executors.newFixedThreadPool(4);
+    private final ExecutorService downloadExecutor = Executors.newFixedThreadPool(6);
 
     public CatalogRepository(Context context) {
         cacheDir = new File(context.getFilesDir(), "murga-catalogs");
@@ -119,7 +119,7 @@ public class CatalogRepository {
         connection.setConnectTimeout(12000);
         connection.setReadTimeout(18000);
         connection.setInstanceFollowRedirects(true);
-        connection.setRequestProperty("User-Agent", "MURGA-TV/1.1.0 (Android TV)");
+        connection.setRequestProperty("User-Agent", "MURGA-TV/1.2.0 (Android TV)");
         connection.setRequestProperty("Accept", "application/vnd.apple.mpegurl, audio/x-mpegurl, text/plain, */*");
         try {
             int code = connection.getResponseCode();
