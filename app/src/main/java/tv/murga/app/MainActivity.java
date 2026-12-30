@@ -50,8 +50,8 @@ public class MainActivity extends Activity {
     private static final int BG = Color.rgb(8, 11, 20);
     private static final int PANEL = Color.rgb(20, 25, 42);
     private static final int PURPLE = Color.rgb(124, 92, 220);
-    private static final String[] LABELS = {"TV EN VIVO", "LATINOAMÉRICA", "PERÚ", "NOTICIAS", "DEPORTES", "PELÍCULAS", "SERIES", "DOCUMENTALES", "MÚSICA", "KIDS 🌈", "FAVORITOS"};
-    private static final String[] SECTIONS = {"live", "latam", "peru", "news", "sports", "movies", "series", "documentary", "music", "kids", "favorites"};
+    private static final String[] LABELS = {"TV EN VIVO", "LATINOAMÉRICA", "PERÚ", "NOTICIAS", "DEPORTES", "ENTRETENIMIENTO", "EDUCACIÓN", "PELÍCULAS", "SERIES", "DOCUMENTALES", "ANIMACIÓN GENERAL", "MÚSICA", "RADIO", "4K / HD", "CINE Y VIDEO ABIERTO", "KIDS 🌈", "FAVORITOS"};
+    private static final String[] SECTIONS = {"live", "latam", "peru", "news", "sports", "entertainment", "education", "movies", "series", "documentary", "animation", "music", "radio", "quality", "openmedia", "kids", "favorites"};
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private CatalogRepository repository;
