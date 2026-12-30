@@ -58,4 +58,20 @@ public class M3uParserTest {
         assertEquals("Nexonic · Perú", c.source);
     }
 
+    @Test public void parsesPeruvianRadioFeedAsRadioNotVod() {
+        String m3u = "#EXTM3U\\n#EXTINF:-1 tvg-country=\\\"PE\\\" group-title=\\\"Radio · Peru\\\",Radio de prueba\\nhttps://radio.example/stream.aac\\n";
+        Channel channel = M3uParser.parse(m3u, "Nexonic · Radios del Perú", "radio").get(0);
+        assertEquals("radio", channel.kind);
+        assertEquals("PE", channel.country);
+        assertFalse(channel.isVod());
+    }
+
+    @Test public void keepsOpenMediaDistinctFromSeriesAndMovies() {
+        String m3u = "#EXTM3U\\n#EXTINF:-1 x-licence=\\\"CC0\\\",Video abierto\\nhttps://media.example/video.mp4\\n";
+        Channel channel = M3uParser.parse(m3u, "Medios abiertos", "media").get(0);
+        assertEquals("media", channel.kind);
+        assertEquals("CC0", channel.license);
+        assertFalse(channel.isVod());
+    }
+
 }
