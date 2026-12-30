@@ -45,6 +45,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class MainActivity extends Activity {
     private static final int BG = Color.rgb(8, 11, 20);
@@ -54,6 +56,8 @@ public class MainActivity extends Activity {
     private static final String[] SECTIONS = {"live", "latam", "peru", "news", "sports", "entertainment", "education", "movies", "series", "documentary", "animation", "music", "radio", "quality", "openmedia", "kids", "favorites"};
 
     private final Handler main = new Handler(Looper.getMainLooper());
+    private final ExecutorService catalogReadExecutor = Executors.newSingleThreadExecutor();
+    private int catalogRequestGeneration = 0;
     private CatalogRepository repository;
     private ArchiveMetadataRepository archiveMetadata;
     private ThumbnailLoader thumbnailLoader;
@@ -224,17 +228,30 @@ public class MainActivity extends Activity {
     }
 
     private void loadCatalogSection(String section, boolean force) {
-        List<Channel> cached = repository.cached(section);
-        current = prepareSectionItems(section, cached);
-        adapter.setItems("series".equals(section) ? seriesGroups(current) : current);
-        status.setText(catalogStatus(section, current.size(), 0, !cached.isEmpty(), false));
+        final int request = ++catalogRequestGeneration;
+        status.setText("Leyendo catálogo guardado…");
 
-        repository.refresh(section, force, (items, failed) -> main.post(() -> {
-            if (isFinishing() || isDestroyed() || !section.equals(SECTIONS[selectedSection])) return;
-            current = prepareSectionItems(section, items);
-            adapter.setItems("series".equals(section) ? seriesGroups(current) : current);
-            status.setText(catalogStatus(section, current.size(), failed, false, true));
-        }));
+        // Large radio and worldwide playlists can contain tens of thousands of rows.
+        // Parse the cache away from the UI thread so D-pad navigation stays responsive.
+        catalogReadExecutor.execute(() -> {
+            List<Channel> cached = repository.cached(section);
+            main.post(() -> {
+                if (isFinishing() || isDestroyed() || request != catalogRequestGeneration ||
+                        !section.equals(SECTIONS[selectedSection])) return;
+
+                current = prepareSectionItems(section, cached);
+                adapter.setItems("series".equals(section) ? seriesGroups(current) : current);
+                status.setText(catalogStatus(section, current.size(), 0, !cached.isEmpty(), false));
+
+                repository.refresh(section, force, (items, failed) -> main.post(() -> {
+                    if (isFinishing() || isDestroyed() || request != catalogRequestGeneration ||
+                            !section.equals(SECTIONS[selectedSection])) return;
+                    current = prepareSectionItems(section, items);
+                    adapter.setItems("series".equals(section) ? seriesGroups(current) : current);
+                    status.setText(catalogStatus(section, current.size(), failed, false, true));
+                }));
+            });
+        });
     }
 
     private List<Channel> prepareSectionItems(String section, List<Channel> items) {
@@ -552,6 +569,7 @@ public class MainActivity extends Activity {
         if (repository != null) repository.shutdown();
         if (archiveMetadata != null) archiveMetadata.shutdown();
         if (thumbnailLoader != null) thumbnailLoader.shutdown();
+        if (catalogReadExecutor != null) catalogReadExecutor.shutdownNow();
         super.onDestroy();
     }
 
